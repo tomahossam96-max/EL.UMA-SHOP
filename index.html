@@ -2465,533 +2465,222 @@
     setTimeout(() => obs.disconnect(), 10000);
   })();
 </script>
+<style id="eluma-unified-lite-style">
+  #eluma-lite-addons { max-width: 960px; margin: 20px auto; padding: 0 12px; direction: rtl; font-family: inherit; box-sizing: border-box; }
+  .eluma-box-card { border: 1px solid #d9cbb8; border-radius: 14px; padding: 14px; background: #fffcf8; margin-bottom: 14px; box-sizing: border-box; }
+  .eluma-box-card h3 { margin: 0 0 8px; font-size: 1.05rem; color: #3d2f23; }
+  .eluma-mini-inp { width: 100%; padding: 8px 10px; border: 1px solid #cbbba8; border-radius: 8px; margin-top: 6px; box-sizing: border-box; }
+  .eluma-act-btn { padding: 7px 12px; border-radius: 8px; border: 1px solid #5c4938; background: #5c4938; color: #fff; cursor: pointer; font-size: 13px; margin-top: 8px; }
+  .eluma-act-btn.alt { background: #fff; color: #3d2f23; }
+  #eluma-unbox-drawer { display: none; border-top: 1px dashed #cbbba8; margin-top: 10px; padding-top: 10px; }
+  .eluma-pick-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid #f0e6d8; font-size: 13px; }
+  @media (max-width: 600px) {
+    .eluma-pick-row { flex-direction: column; align-items: flex-start; }
+  }
+</style>
+
 <script>
   (function () {
-    if (window.__elumaStableCatalogLoaded) return;
-    window.__elumaStableCatalogLoaded = true;
+    if (window.__elumaUnifiedLiteLoaded) return;
+    window.__elumaUnifiedLiteLoaded = true;
 
-    const ADMIN_PASS = "eluma2026";
-    const CATALOG_KEY = "eluma_catalog_data_v3";
-    const BG_KEY = "eluma_welcome_bg_v1";
+    const PASS = "eluma2026";
     const UNLOCK_KEY = "eluma_admin_unlocked_v3";
+    const GIFT_KEY = "eluma_gift_box_v1";
 
-    const scentEffects = {
-      "فانيليا": "تمنح المكان دفئاً ناعماً وإحساساً بالألفة والراحة.",
-      "لافندر": "تساعد على تهدئة الذهن وتهيئة الجو لنوم هادئ ومريح.",
-      "عنبر": "تضفي طابعاً دافئاً وعميقاً يعزز الإحساس بالسكينة.",
-      "ياسمين": "تنشر رائحة زهرية ناعمة تبعث على الانتعاش والهدوء.",
-      "كوكونت": "تمنح إحساساً دافئاً ومريحاً بلمسة استوائية هادئة.",
-      "none": "شمعة نقية بدون رائحة، مثالية للأجواء الهادئة والإضاءة الدافئة فقط."
+    const isAdmin = () => {
+      try { return sessionStorage.getItem(UNLOCK_KEY) === "1"; } catch (e) { return false; }
     };
-
-    const sizes = ["50ml", "100ml", "150ml", "200ml", "250ml"];
-    const scents = Object.keys(scentEffects);
-
-    const defaultState = {
-      essential: {
-        title: "شموع أساسية — Essential Candles",
-        size: "50ml",
-        scent: "فانيليا",
-        price: "",
-        image: ""
-      },
-      candles: Array.from({ length: 5 }, () => ({
-        title: "Candle",
-        description: "",
-        price: "",
-        image: ""
-      }))
-    };
-
-    function isUnlocked() {
+    const setAdmin = (v) => {
       try {
-        return sessionStorage.getItem(UNLOCK_KEY) === "1";
-      } catch (e) {
-        return false;
-      }
-    }
-
-    function setUnlocked(val) {
-      try {
-        if (val) sessionStorage.setItem(UNLOCK_KEY, "1");
+        if (v) sessionStorage.setItem(UNLOCK_KEY, "1");
         else sessionStorage.removeItem(UNLOCK_KEY);
       } catch (e) {}
-    }
+    };
+    const loadGift = () => {
+      try { return JSON.parse(localStorage.getItem(GIFT_KEY)) || { img: "", sizes: "" }; } catch (e) { return { img: "", sizes: "" }; }
+    };
+    const saveGift = (d) => {
+      try { localStorage.setItem(GIFT_KEY, JSON.stringify(d)); } catch (e) {}
+    };
 
-    function getBg() {
-      try {
-        return localStorage.getItem(BG_KEY) || "";
-      } catch (e) {
-        return "";
-      }
-    }
+    let gift = loadGift();
+    let cart = [];
 
-    function setBg(url) {
-      try {
-        if (url) localStorage.setItem(BG_KEY, url);
-        else localStorage.removeItem(BG_KEY);
-      } catch (e) {}
-    }
+    function syncCatalogViewMode() {
+      const root = document.getElementById("eluma-new-catalog");
+      if (!root) return;
+      const admin = isAdmin();
 
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(CATALOG_KEY);
-        if (!raw) return JSON.parse(JSON.stringify(defaultState));
-        const parsed = JSON.parse(raw);
-        return {
-          essential: { ...defaultState.essential, ...(parsed.essential || {}) },
-          candles: Array.from({ length: 5 }, (_, idx) => ({
-            ...defaultState.candles[idx],
-            ...((parsed.candles && parsed.candles[idx]) || {})
-          }))
-        };
-      } catch (e) {
-        return JSON.parse(JSON.stringify(defaultState));
-      }
-    }
-
-    let state = loadState();
-    function saveState() {
-      try {
-        localStorage.setItem(CATALOG_KEY, JSON.stringify(state));
-      } catch (e) {}
-    }
-
-    function findWelcomeBox() {
-      const nodes = document.querySelectorAll("h1, h2, h3, p, span, div");
-      for (let i = 0; i < nodes.length; i++) {
-        const el = nodes[i];
-        if (el.closest("#eluma-new-catalog") || el.children.length > 0) continue;
-        const txt = (el.textContent || "").trim();
-        if (txt.includes("eluma") || txt.includes("إيلوما") || txt.includes("أهلاً بك") || txt.includes("اهلا بك")) {
-          return el.closest("header, section, .hero, [class*='hero'], [class*='welcome']") || el.parentElement;
-        }
-      }
-      return document.querySelector("header") || null;
-    }
-
-    function applyWelcomeBg() {
-      const target = findWelcomeBox();
-      if (!target) return;
-
-      const bgUrl = getBg();
-      if (bgUrl) {
-        target.style.backgroundImage = `url("${bgUrl}")`;
-        target.style.backgroundSize = "cover";
-        target.style.backgroundPosition = "center";
-        target.style.backgroundRepeat = "no-repeat";
-      } else {
-        target.style.backgroundImage = "";
-      }
-
-      const oldCtrl = document.getElementById("eluma-welcome-bg-ctrl");
-      if (!isUnlocked()) {
-        if (oldCtrl) oldCtrl.remove();
-        return;
-      }
-
-      if (oldCtrl) return;
-
-      const ctrl = document.createElement("div");
-      ctrl.id = "eluma-welcome-bg-ctrl";
-      ctrl.style.cssText = "margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:rgba(255,252,247,0.92);padding:6px 10px;border-radius:8px;border:1px solid rgba(120,95,70,0.35);";
-
-      const input = document.createElement("input");
-      input.type = "text";
-      input.placeholder = "رابط صورة الخلفية للترحيب...";
-      input.value = bgUrl;
-      input.style.cssText = "padding:4px 8px;border-radius:6px;border:1px solid #cbbba8;font-size:12px;";
-
-      const saveBtn = document.createElement("button");
-      saveBtn.type = "button";
-      saveBtn.textContent = "حفظ الخلفية";
-      saveBtn.style.cssText = "padding:4px 10px;border-radius:6px;border:1px solid #5c4938;background:#5c4938;color:#fff;font-size:12px;cursor:pointer;";
-      saveBtn.addEventListener("click", () => {
-        setBg(input.value.trim());
-        applyWelcomeBg();
+      root.querySelectorAll("input, textarea, .eluma-img-controls, .eluma-url-input").forEach((el) => {
+        el.style.display = admin ? "" : "none";
       });
 
-      const clearBtn = document.createElement("button");
-      clearBtn.type = "button";
-      clearBtn.textContent = "إزالة الخلفية";
-      clearBtn.style.cssText = "padding:4px 8px;border-radius:6px;border:1px solid #cbbba8;background:#fff;color:#3d2f23;font-size:12px;cursor:pointer;";
-      clearBtn.addEventListener("click", () => {
-        input.value = "";
-        setBg("");
-        applyWelcomeBg();
+      root.querySelectorAll(".eluma-pill").forEach((pill) => {
+        pill.style.pointerEvents = admin ? "auto" : "none";
+        pill.style.cursor = admin ? "pointer" : "default";
       });
 
-      ctrl.appendChild(input);
-      ctrl.appendChild(saveBtn);
-      ctrl.appendChild(clearBtn);
-      target.appendChild(ctrl);
-    }
-
-    function attach3DRotate(box) {
-      let isDragging = false;
-      let startX = 0;
-
-      const setAngle = (angle) => {
+      root.querySelectorAll(".eluma-media-box").forEach((box) => {
         const img = box.querySelector("img");
-        if (!img) return;
-        const clamped = Math.max(-35, Math.min(35, angle));
-        img.style.transform = `rotateY(${clamped}deg) scale(1.04)`;
+        const hasSrc = img && img.getAttribute("src") && img.getAttribute("src").trim() !== "";
+        if (!admin && !hasSrc) {
+          box.style.display = "none";
+        } else {
+          box.style.display = "";
+          if (img) img.style.display = hasSrc ? "block" : "none";
+        }
+      });
+    }
+
+    function renderAllLite() {
+      syncCatalogViewMode();
+
+      const old = document.getElementById("eluma-lite-addons");
+      if (old) old.remove();
+
+      const admin = isAdmin();
+      const wrap = document.createElement("div");
+      wrap.id = "eluma-lite-addons";
+
+      // 1. رائحة مخصصة للعميل
+      const customScentCard = document.createElement("div");
+      customScentCard.className = "eluma-box-card";
+      customScentCard.innerHTML = `<h3>رائحة مخصصة (Smell)</h3><div style="font-size:12px;color:#6e5a47;">لو مش لاقي الرائحة اللي محتاجها، اكتبها هنا:</div>`;
+      const customScentInp = document.createElement("input");
+      customScentInp.type = "text";
+      customScentInp.className = "eluma-mini-inp";
+      customScentInp.placeholder = "اكتب الرائحة المطلوبة هنا...";
+      customScentCard.appendChild(customScentInp);
+      wrap.appendChild(customScentCard);
+
+      // 2. Gift Box + Unboxing + السلة
+      const giftCard = document.createElement("div");
+      giftCard.className = "eluma-box-card";
+      giftCard.innerHTML = `<h3>🎁 Gift Box — السلة</h3>`;
+
+      if (gift.img) {
+        const gImg = document.createElement("img");
+        gImg.src = gift.img;
+        gImg.style.cssText = "max-width:220px;max-height:180px;border-radius:10px;display:block;margin-bottom:8px;";
+        giftCard.appendChild(gImg);
+      }
+
+      if (gift.sizes) {
+        const szTxt = document.createElement("div");
+        szTxt.style.cssText = "font-size:13px;margin-bottom:6px;color:#3d2f23;";
+        szTxt.textContent = "الأحجام المتاحة للبوكس: " + gift.sizes;
+        giftCard.appendChild(szTxt);
+      }
+
+      if (admin) {
+        const fInp = document.createElement("input");
+        fInp.type = "file";
+        fInp.accept = "image/*";
+        fInp.style.display = "none";
+        fInp.onchange = () => {
+          const f = fInp.files && fInp.files[0];
+          if (!f) return;
+          const r = new FileReader();
+          r.onload = () => { gift.img = String(r.result || ""); saveGift(gift); renderAllLite(); };
+          r.readAsDataURL(f);
+        };
+
+        const pickImgBtn = document.createElement("button");
+        pickImgBtn.type = "button";
+        pickImgBtn.className = "eluma-act-btn alt";
+        pickImgBtn.textContent = "رفع/تغيير صورة البوكس";
+        pickImgBtn.onclick = () => fInp.click();
+
+        const sizesInp = document.createElement("input");
+        sizesInp.type = "text";
+        sizesInp.className = "eluma-mini-inp";
+        sizesInp.placeholder = "اكتبي أحجام البوكس هنا (مثال: صغير / وسط / كبير)";
+        sizesInp.value = gift.sizes;
+        sizesInp.oninput = () => { gift.sizes = sizesInp.value; saveGift(gift); };
+
+        giftCard.appendChild(fInp);
+        giftCard.appendChild(pickImgBtn);
+        giftCard.appendChild(sizesInp);
+      }
+
+      const unboxBtn = document.createElement("button");
+      unboxBtn.type = "button";
+      unboxBtn.className = "eluma-act-btn";
+      unboxBtn.textContent = "افتح Gift Box واختار المنتجات";
+      giftCard.appendChild(unboxBtn);
+
+      const drawer = document.createElement("div");
+      drawer.id = "eluma-unbox-drawer";
+      giftCard.appendChild(drawer);
+
+      const cartList = document.createElement("div");
+      cartList.style.cssText = "margin-top:10px;font-size:13px;color:#3d2f23;";
+      const updateCartView = () => {
+        if (!cart.length) { cartList.textContent = "السلة فارغة حالياً."; return; }
+        const scentNote = customScentInp.value.trim() ? ` | رائحة مخصصة: ${customScentInp.value.trim()}` : "";
+        cartList.innerHTML = `<strong>محتويات السلة (${cart.length}):</strong> ` + cart.join(" ، ") + scentNote;
+      };
+      updateCartView();
+      customScentInp.addEventListener("input", updateCartView);
+      giftCard.appendChild(cartList);
+
+      unboxBtn.onclick = () => {
+        if (drawer.style.display === "block") { drawer.style.display = "none"; return; }
+        drawer.innerHTML = "<div style='font-weight:bold;margin-bottom:6px;'>اختار المنتجات لإضافتها داخل الـ Gift Box:</div>";
+        const titles = Array.from(document.querySelectorAll("#eluma-new-catalog h3, .eluma-card h3, h3"))
+          .map((el) => el.textContent.trim())
+          .filter((t) => t && !t.includes("Gift Box") && !t.includes("رائحة مخصصة"));
+        const unique = Array.from(new Set(titles));
+
+        (unique.length ? unique : ["شموع أساسية — Essential Candles", "Candle"]).forEach((name) => {
+          const row = document.createElement("div");
+          row.className = "eluma-pick-row";
+          const lbl = document.createElement("span");
+          lbl.textContent = name;
+          const add = document.createElement("button");
+          add.type = "button";
+          add.className = "eluma-act-btn alt";
+          add.style.marginTop = "0";
+          add.textContent = "+ أضف للبوكس";
+          add.onclick = () => { cart.push(name); updateCartView(); };
+          row.appendChild(lbl);
+          row.appendChild(add);
+          drawer.appendChild(row);
+        });
+        drawer.style.display = "block";
       };
 
-      box.addEventListener("pointerdown", (e) => {
-        if (e.target.closest("button, input, textarea, label")) return;
-        isDragging = true;
-        startX = e.clientX;
-        if (box.setPointerCapture) box.setPointerCapture(e.pointerId);
-      });
-
-      box.addEventListener("pointermove", (e) => {
-        if (e.target.closest("button, input, textarea, label")) return;
-        if (!isDragging) {
-          const rect = box.getBoundingClientRect();
-          if (!rect.width) return;
-          const relX = (e.clientX - rect.left) / rect.width - 0.5;
-          setAngle(relX * 36);
+      // زرار الباسورد الموحد
+      const passBtn = document.createElement("button");
+      passBtn.type = "button";
+      passBtn.className = "eluma-act-btn alt";
+      passBtn.style.marginRight = "8px";
+      passBtn.textContent = admin ? "قفل وضع التعديل" : "دخول بالباسورد";
+      passBtn.onclick = () => {
+        if (isAdmin()) {
+          setAdmin(false);
+          renderAllLite();
           return;
         }
-        setAngle((e.clientX - startX) * 0.35);
-      });
-
-      const resetAngle = () => {
-        isDragging = false;
-        const img = box.querySelector("img");
-        if (img) img.style.transform = "rotateY(0deg) scale(1)";
-      };
-
-      box.addEventListener("pointerup", resetAngle);
-      box.addEventListener("pointerleave", resetAngle);
-    }
-
-    function createMediaBlock(initialSrc, isSculpt, isAdmin, onImageChange) {
-      const box = document.createElement("div");
-      box.className =
-        "eluma-media-box" +
-        (isSculpt ? " eluma-sculpt-box" : "") +
-        (isAdmin ? " is-editing" : "");
-
-      const img = document.createElement("img");
-      img.alt = isSculpt ? "Candle" : "Essential Candle";
-      if (initialSrc) {
-        img.src = initialSrc;
-      } else {
-        img.style.display = "none";
-      }
-      box.appendChild(img);
-
-      if (isSculpt) attach3DRotate(box);
-
-      if (!isAdmin) return box;
-
-      const fileInput = document.createElement("input");
-      fileInput.type = "file";
-      fileInput.accept = "image/*";
-      fileInput.style.display = "none";
-
-      const urlInput = document.createElement("input");
-      urlInput.type = "text";
-      urlInput.className = "eluma-url-input";
-      urlInput.placeholder = "الصقي رابط الصورة هنا أو ارفعي صورة";
-      urlInput.value = initialSrc && !initialSrc.startsWith("data:") ? initialSrc : "";
-
-      const controls = document.createElement("div");
-      controls.className = "eluma-img-controls";
-
-      const uploadBtn = document.createElement("button");
-      uploadBtn.type = "button";
-      uploadBtn.className = "eluma-btn-mini";
-      uploadBtn.textContent = "اختيار صورة";
-      uploadBtn.addEventListener("click", () => fileInput.click());
-
-      const clearBtn = document.createElement("button");
-      clearBtn.type = "button";
-      clearBtn.className = "eluma-btn-mini";
-      clearBtn.textContent = "إزالة الصورة";
-      clearBtn.addEventListener("click", () => {
-        img.src = "";
-        img.style.display = "none";
-        urlInput.value = "";
-        onImageChange("");
-      });
-
-      fileInput.addEventListener("change", () => {
-        const file = fileInput.files && fileInput.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = () => {
-          const dataUrl = String(reader.result || "");
-          img.src = dataUrl;
-          img.style.display = "block";
-          urlInput.value = "";
-          onImageChange(dataUrl);
-        };
-        reader.readAsDataURL(file);
-      });
-
-      urlInput.addEventListener("input", () => {
-        const val = urlInput.value.trim();
-        if (val) {
-          img.src = val;
-          img.style.display = "block";
-        } else {
-          img.src = "";
-          img.style.display = "none";
-        }
-        onImageChange(val);
-      });
-
-      controls.appendChild(uploadBtn);
-      controls.appendChild(clearBtn);
-      box.appendChild(fileInput);
-      box.appendChild(controls);
-      box.appendChild(urlInput);
-
-      return box;
-    }
-
-    function renderAll() {
-      if (!document.body) return;
-
-      const existing = document.getElementById("eluma-new-catalog");
-      if (existing) existing.remove();
-
-      const isAdmin = isUnlocked();
-      const wrapper = document.createElement("section");
-      wrapper.id = "eluma-new-catalog";
-      wrapper.className = "eluma-custom-section";
-
-      const essentialHeading = document.createElement("h2");
-      essentialHeading.className = "eluma-section-title";
-      essentialHeading.textContent = "شموع أساسية — Essential Candles";
-      wrapper.appendChild(essentialHeading);
-
-      const essentialGrid = document.createElement("div");
-      essentialGrid.className = "eluma-grid";
-
-      const essentialCard = document.createElement("div");
-      essentialCard.className = "eluma-card";
-
-      const essentialMedia = createMediaBlock(state.essential.image, false, isAdmin, (newImg) => {
-        state.essential.image = newImg;
-        saveState();
-      });
-      essentialCard.appendChild(essentialMedia);
-
-      if (isAdmin) {
-        const essentialTitleInput = document.createElement("input");
-        essentialTitleInput.type = "text";
-        essentialTitleInput.className = "eluma-text-input";
-        essentialTitleInput.value = state.essential.title;
-        essentialTitleInput.addEventListener("input", () => {
-          state.essential.title = essentialTitleInput.value;
-          saveState();
-        });
-        essentialCard.appendChild(essentialTitleInput);
-      } else {
-        const essentialTitleView = document.createElement("h3");
-        essentialTitleView.style.margin = "0";
-        essentialTitleView.style.fontSize = "1.08rem";
-        essentialTitleView.textContent = state.essential.title;
-        essentialCard.appendChild(essentialTitleView);
-      }
-
-      const sizeLabel = document.createElement("div");
-      sizeLabel.style.fontSize = "12px";
-      sizeLabel.textContent = "الحجم (Size):";
-      essentialCard.appendChild(sizeLabel);
-
-      const sizePillsWrap = document.createElement("div");
-      sizePillsWrap.className = "eluma-pills";
-      sizes.forEach((s) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "eluma-pill" + (state.essential.size === s ? " active" : "");
-        btn.textContent = s;
-        btn.addEventListener("click", () => {
-          sizePillsWrap.querySelectorAll(".eluma-pill").forEach((b) => b.classList.remove("active"));
-          btn.classList.add("active");
-          state.essential.size = s;
-          saveState();
-        });
-        sizePillsWrap.appendChild(btn);
-      });
-      essentialCard.appendChild(sizePillsWrap);
-
-      const scentLabel = document.createElement("div");
-      scentLabel.style.fontSize = "12px";
-      scentLabel.textContent = "الرائحة (Smell):";
-      essentialCard.appendChild(scentLabel);
-
-      const effectBox = document.createElement("div");
-      effectBox.className = "eluma-effect-box";
-      effectBox.textContent = scentEffects[state.essential.scent] || scentEffects["فانيليا"];
-
-      const scentPillsWrap = document.createElement("div");
-      scentPillsWrap.className = "eluma-pills";
-      scents.forEach((sc) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "eluma-pill" + (state.essential.scent === sc ? " active" : "");
-        btn.textContent = sc;
-        btn.addEventListener("click", () => {
-          scentPillsWrap.querySelectorAll(".eluma-pill").forEach((b) => b.classList.remove("active"));
-          btn.classList.add("active");
-          state.essential.scent = sc;
-          effectBox.textContent = scentEffects[sc] || "";
-          saveState();
-        });
-        scentPillsWrap.appendChild(btn);
-      });
-      essentialCard.appendChild(scentPillsWrap);
-      essentialCard.appendChild(effectBox);
-
-      const essentialPriceRow = document.createElement("div");
-      essentialPriceRow.className = "eluma-price-box";
-      const essentialPriceLbl = document.createElement("span");
-      essentialPriceLbl.textContent = "السعر:";
-      essentialPriceRow.appendChild(essentialPriceLbl);
-
-      if (isAdmin) {
-        const essentialPriceInput = document.createElement("input");
-        essentialPriceInput.type = "text";
-        essentialPriceInput.className = "eluma-text-input";
-        essentialPriceInput.placeholder = "اكتبي السعر هنا";
-        essentialPriceInput.value = state.essential.price;
-        essentialPriceInput.addEventListener("input", () => {
-          state.essential.price = essentialPriceInput.value;
-          saveState();
-        });
-        essentialPriceRow.appendChild(essentialPriceInput);
-      } else {
-        const essentialPriceVal = document.createElement("span");
-        essentialPriceVal.textContent = state.essential.price || "—";
-        essentialPriceRow.appendChild(essentialPriceVal);
-      }
-      essentialCard.appendChild(essentialPriceRow);
-      essentialGrid.appendChild(essentialCard);
-      wrapper.appendChild(essentialGrid);
-
-      const candlesHeading = document.createElement("h2");
-      candlesHeading.className = "eluma-section-title";
-      candlesHeading.textContent = "Candle";
-      wrapper.appendChild(candlesHeading);
-
-      const candlesGrid = document.createElement("div");
-      candlesGrid.className = "eluma-grid";
-
-      state.candles.forEach((item, idx) => {
-        const card = document.createElement("div");
-        card.className = "eluma-card";
-
-        const mediaBox = createMediaBlock(item.image, true, isAdmin, (newImg) => {
-          state.candles[idx].image = newImg;
-          saveState();
-        });
-        card.appendChild(mediaBox);
-
-        if (isAdmin) {
-          const titleInput = document.createElement("input");
-          titleInput.type = "text";
-          titleInput.className = "eluma-text-input";
-          titleInput.value = item.title || "Candle";
-          titleInput.addEventListener("input", () => {
-            state.candles[idx].title = titleInput.value;
-            saveState();
-          });
-          card.appendChild(titleInput);
-
-          const descTextarea = document.createElement("textarea");
-          descTextarea.className = "eluma-textarea";
-          descTextarea.placeholder = "اكتبي الوصف والرائحة والحجم هنا...";
-          descTextarea.value = item.description;
-          descTextarea.addEventListener("input", () => {
-            state.candles[idx].description = descTextarea.value;
-            saveState();
-          });
-          card.appendChild(descTextarea);
-        } else {
-          const titleView = document.createElement("h3");
-          titleView.style.margin = "0";
-          titleView.style.fontSize = "1.05rem";
-          titleView.textContent = item.title || "Candle";
-          card.appendChild(titleView);
-
-          if (item.description) {
-            const descView = document.createElement("p");
-            descView.style.margin = "0";
-            descView.style.fontSize = "13px";
-            descView.style.lineHeight = "1.6";
-            descView.textContent = item.description;
-            card.appendChild(descView);
-          }
-        }
-
-        const priceRow = document.createElement("div");
-        priceRow.className = "eluma-price-box";
-        const priceLbl = document.createElement("span");
-        priceLbl.textContent = "السعر:";
-        priceRow.appendChild(priceLbl);
-
-        if (isAdmin) {
-          const priceInput = document.createElement("input");
-          priceInput.type = "text";
-          priceInput.className = "eluma-text-input";
-          priceInput.placeholder = "اكتبي السعر هنا";
-          priceInput.value = item.price;
-          priceInput.addEventListener("input", () => {
-            state.candles[idx].price = priceInput.value;
-            saveState();
-          });
-          priceRow.appendChild(priceInput);
-        } else {
-          const priceVal = document.createElement("span");
-          priceVal.textContent = item.price || "—";
-          priceRow.appendChild(priceVal);
-        }
-
-        card.appendChild(priceRow);
-        candlesGrid.appendChild(card);
-      });
-
-      wrapper.appendChild(candlesGrid);
-
-      const adminBar = document.createElement("div");
-      adminBar.className = "eluma-admin-bar";
-      const toggleBtn = document.createElement("button");
-      toggleBtn.type = "button";
-      toggleBtn.className = "eluma-btn-mini";
-      toggleBtn.textContent = isAdmin ? "إنهاء التعديل (عرض العملاء)" : "وضع الإدارة";
-      toggleBtn.addEventListener("click", () => {
-        if (isAdmin) {
-          setUnlocked(false);
-          renderAll();
-          applyWelcomeBg();
-          return;
-        }
-        const entered = window.prompt("أدخلي كلمة المرور لفتح التعديل وإضافة الصور:");
-        if (entered === ADMIN_PASS) {
-          setUnlocked(true);
-          renderAll();
-          applyWelcomeBg();
+        const entered = window.prompt("أدخلي كلمة المرور:");
+        if (entered === PASS) {
+          setAdmin(true);
+          renderAllLite();
         } else if (entered !== null) {
           window.alert("كلمة المرور غير صحيحة.");
         }
-      });
-      adminBar.appendChild(toggleBtn);
-      wrapper.appendChild(adminBar);
+      };
+      giftCard.appendChild(passBtn);
 
-      document.body.appendChild(wrapper);
-      applyWelcomeBg();
+      wrap.appendChild(giftCard);
+      document.body.appendChild(wrap);
     }
 
     if (document.readyState === "loading") {
-      document.addEventListener("DOMContentLoaded", renderAll, { once: true });
+      document.addEventListener("DOMContentLoaded", renderAllLite, { once: true });
     } else {
-      renderAll();
+      renderAllLite();
     }
   })();
 </script>
