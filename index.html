@@ -2465,6 +2465,133 @@
     setTimeout(() => obs.disconnect(), 10000);
   })();
 </script>
+  <script>
+  (function () {
+    const ADMIN_PASS = "eluma2026";
+    const BG_KEY = "eluma_welcome_bg_v1";
+    const UNLOCK_KEY = "eluma_client_lock_unlocked_v1";
+
+    function isUnlocked() {
+      try {
+        return sessionStorage.getItem(UNLOCK_KEY) === "1";
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function setUnlocked(val) {
+      try {
+        if (val) sessionStorage.setItem(UNLOCK_KEY, "1");
+        else sessionStorage.removeItem(UNLOCK_KEY);
+      } catch (e) {}
+    }
+
+    function getBg() {
+      try {
+        return localStorage.getItem(BG_KEY) || "";
+      } catch (e) {
+        return "";
+      }
+    }
+
+    function setBg(url) {
+      try {
+        if (url) localStorage.setItem(BG_KEY, url);
+        else localStorage.removeItem(BG_KEY);
+      } catch (e) {}
+    }
+
+    function findWelcomeBox() {
+      const elumaNode = Array.from(document.querySelectorAll("h1, h2, h3, p, span, div")).find((el) =>
+        el.children.length === 0 &&
+        (el.textContent.includes("eluma") || el.textContent.includes("إيلوما") || el.textContent.includes("أهلاً بك") || el.textContent.includes("اهلا بك"))
+      );
+      if (!elumaNode) return document.querySelector("header") || document.body.firstElementChild;
+      return elumaNode.closest("header, section, .hero, [class*='hero'], [class*='welcome']") || elumaNode.parentElement;
+    }
+
+    function applyWelcomeBg() {
+      const target = findWelcomeBox();
+      if (!target) return;
+
+      const bgUrl = getBg();
+      if (bgUrl) {
+        target.style.backgroundImage = `url("${bgUrl}")`;
+        target.style.backgroundSize = "cover";
+        target.style.backgroundPosition = "center";
+        target.style.backgroundRepeat = "no-repeat";
+      } else {
+        target.style.backgroundImage = "";
+      }
+
+      if (!isUnlocked()) {
+        const oldCtrl = document.getElementById("eluma-welcome-bg-ctrl");
+        if (oldCtrl) oldCtrl.remove();
+        return;
+      }
+
+      if (document.getElementById("eluma-welcome-bg-ctrl")) return;
+
+      const ctrl = document.createElement("div");
+      ctrl.id = "eluma-welcome-bg-ctrl";
+      ctrl.style.cssText = "margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:rgba(255,252,247,0.9);padding:6px 10px;border-radius:8px;border:1px solid rgba(120,95,70,0.35);";
+
+      const input = document.createElement("input");
+      input.type = "text";
+      input.placeholder = "رابط صورة الخلفية للترحيب...";
+      input.value = bgUrl;
+      input.style.cssText = "padding:4px 8px;border-radius:6px;border:1px solid #cbbba8;font-size:12px;";
+
+      const saveBtn = document.createElement("button");
+      saveBtn.type = "button";
+      saveBtn.textContent = "حفظ الخلفية";
+      saveBtn.style.cssText = "padding:4px 10px;border-radius:6px;border:1px solid #5c4938;background:#5c4938;color:#fff;font-size:12px;cursor:pointer;";
+      saveBtn.addEventListener("click", () => {
+        setBg(input.value.trim());
+        applyWelcomeBg();
+      });
+
+      const clearBtn = document.createElement("button");
+      clearBtn.type = "button";
+      clearBtn.textContent = "إزالة الخلفية";
+      clearBtn.style.cssText = "padding:4px 8px;border-radius:6px;border:1px solid #cbbba8;background:#fff;color:#3d2f23;font-size:12px;cursor:pointer;";
+      clearBtn.addEventListener("click", () => {
+        input.value = "";
+        setBg("");
+        applyWelcomeBg();
+      });
+
+      ctrl.appendChild(input);
+      ctrl.appendChild(saveBtn);
+      ctrl.appendChild(clearBtn);
+      target.appendChild(ctrl);
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.ctrlKey && e.altKey && e.key.toLowerCase() === "b") {
+        if (isUnlocked()) {
+          setUnlocked(false);
+          applyWelcomeBg();
+          return;
+        }
+        const pass = window.prompt("أدخلي كلمة المرور لتعديل خلفية الترحيب:");
+        if (pass === ADMIN_PASS) {
+          setUnlocked(true);
+          applyWelcomeBg();
+        } else if (pass !== null) {
+          window.alert("كلمة المرور غير صحيحة.");
+        }
+      }
+    });
+
+    applyWelcomeBg();
+    window.addEventListener("DOMContentLoaded", applyWelcomeBg);
+    window.addEventListener("load", applyWelcomeBg);
+    const obs = new MutationObserver(applyWelcomeBg);
+    obs.observe(document.documentElement, { childList: true, subtree: true });
+    setTimeout(() => obs.disconnect(), 8000);
+  })();
+</script>
 </body>   
 </html>
 ```[cite: 7]
