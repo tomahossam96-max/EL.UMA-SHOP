@@ -1865,6 +1865,28 @@
   setTimeout(updateElumaSubtitle, 500);
   setTimeout(updateElumaSubtitle, 1500);
 </script>
+  <script>
+  (function() {
+    const oldText = "شموع مساج طبيعية في برطمان زجاجي شفاف ذي بوز جانبي للسكب، زيوت جسم نقية محفوظة في زجاجات بنية دافئة، وأدوات مساج خشبية مختارة لتجربة سبا هادئة في بيتك.";
+    const newText = "Slow down, breathe deeply, and welcome calm into your space.";
+
+    function swapSubtitle() {
+      if (!document.body) return;
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
+      let node;
+      while ((node = walker.nextNode())) {
+        if (node.nodeValue && node.nodeValue.includes("بوز جانبي للسكب")) {
+          node.nodeValue = newText;
+        }
+      }
+    }
+
+    swapSubtitle();
+    window.addEventListener("DOMContentLoaded", swapSubtitle);
+    window.addEventListener("load", swapSubtitle);
+    setInterval(swapSubtitle, 400);
+  })();
+</script>
 </body>   
 </html>
 ```[cite: 7]
