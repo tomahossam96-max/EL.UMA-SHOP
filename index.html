@@ -1887,7 +1887,7 @@
     setInterval(swapSubtitle, 400);
   })();
 </script>
-  <style>
+<style>
   .eluma-custom-section {
     max-width: 1120px;
     margin: 28px auto;
@@ -1907,33 +1907,36 @@
     gap: 20px;
   }
   .eluma-card {
-    border: 1px solid rgba(160, 140, 120, 0.25);
+    border: 1px solid rgba(160, 140, 120, 0.28);
     border-radius: 16px;
     padding: 16px;
-    background: rgba(255, 252, 247, 0.75);
+    background: rgba(255, 252, 247, 0.85);
     box-shadow: 0 4px 18px rgba(0, 0, 0, 0.04);
     display: flex;
     flex-direction: column;
     gap: 10px;
   }
-  .eluma-img-box {
+  .eluma-media-box {
     width: 100%;
-    aspect-ratio: 1 / 1;
+    min-height: 170px;
+    border: 1px dashed rgba(140, 115, 90, 0.45);
     border-radius: 12px;
-    overflow: hidden;
-    background: rgba(235, 226, 215, 0.45);
+    padding: 10px;
+    background: rgba(245, 239, 230, 0.55);
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
-    position: relative;
+    gap: 8px;
     perspective: 900px;
+    position: relative;
   }
-  .eluma-img-box img {
-    width: 100%;
-    height: 100%;
+  .eluma-media-box img {
+    max-width: 100%;
+    max-height: 220px;
+    border-radius: 10px;
     object-fit: cover;
-    display: block;
-    transition: transform 0.25s ease-out;
+    transition: transform 0.22s ease-out;
     will-change: transform;
   }
   .eluma-sculpt-box {
@@ -1944,16 +1947,38 @@
   .eluma-sculpt-box:active {
     cursor: grabbing;
   }
-  .eluma-rotate-hint {
-    position: absolute;
-    bottom: 8px;
-    left: 8px;
-    background: rgba(45, 38, 32, 0.68);
-    color: #fff;
-    font-size: 11px;
-    padding: 3px 8px;
-    border-radius: 20px;
-    pointer-events: none;
+  .eluma-img-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    width: 100%;
+    justify-content: center;
+  }
+  .eluma-btn-mini {
+    font-size: 11.5px;
+    padding: 4px 9px;
+    border-radius: 8px;
+    border: 1px solid rgba(120, 95, 70, 0.4);
+    background: #fff;
+    color: #3d2f23;
+    cursor: pointer;
+  }
+  .eluma-url-input,
+  .eluma-text-input,
+  .eluma-textarea {
+    width: 100%;
+    box-sizing: border-box;
+    border: 1px solid rgba(140, 115, 90, 0.35);
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 13px;
+    font-family: inherit;
+    background: #fff;
+    color: #2b2118;
+  }
+  .eluma-textarea {
+    min-height: 70px;
+    resize: vertical;
   }
   .eluma-pills {
     display: flex;
@@ -1979,28 +2004,23 @@
     line-height: 1.6;
     padding: 10px 12px;
     border-radius: 10px;
-    background: rgba(235, 224, 210, 0.45);
-    min-height: 46px;
+    background: rgba(235, 224, 210, 0.5);
   }
-  .eluma-editable {
-    outline: none;
-    border-radius: 6px;
-    padding: 2px 4px;
-  }
-  .eluma-price-row {
+  .eluma-price-box {
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    margin-top: auto;
+    gap: 8px;
     padding-top: 8px;
-    border-top: 1px dashed rgba(160, 140, 120, 0.25);
+    border-top: 1px dashed rgba(160, 140, 120, 0.3);
+    font-size: 13px;
     font-weight: 600;
-    font-size: 14px;
   }
 </style>
 
 <script>
   (function () {
+    const STORAGE_KEY = "eluma_catalog_data_v2";
+
     const scentEffects = {
       "فانيليا": "تمنح المكان دفئاً ناعماً وإحساساً بالألفة والراحة.",
       "لافندر": "تساعد على تهدئة الذهن وتهيئة الجو لنوم هادئ ومريح.",
@@ -2013,45 +2033,163 @@
     const sizes = ["50ml", "100ml", "150ml", "200ml", "250ml"];
     const scents = Object.keys(scentEffects);
 
+    const defaultState = {
+      essential: {
+        title: "شموع أساسية — Essential Candles",
+        size: "50ml",
+        scent: "فانيليا",
+        price: "",
+        image: ""
+      },
+      candles: Array.from({ length: 5 }, () => ({
+        title: "Candle",
+        description: "",
+        price: "",
+        image: ""
+      }))
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return JSON.parse(JSON.stringify(defaultState));
+        const parsed = JSON.parse(raw);
+        return {
+          essential: { ...defaultState.essential, ...(parsed.essential || {}) },
+          candles: Array.from({ length: 5 }, (_, idx) => ({
+            ...defaultState.candles[idx],
+            ...((parsed.candles && parsed.candles[idx]) || {})
+          }))
+        };
+      } catch (e) {
+        return JSON.parse(JSON.stringify(defaultState));
+      }
+    }
+
+    let state = loadState();
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
     function attach3DRotate(box) {
-      const img = box.querySelector("img");
-      if (!img) return;
       let isDragging = false;
       let startX = 0;
-      let currentAngle = 0;
 
-      const updateTransform = (angle) => {
+      const setAngle = (angle) => {
+        const img = box.querySelector("img");
+        if (!img) return;
         const clamped = Math.max(-35, Math.min(35, angle));
         img.style.transform = `rotateY(${clamped}deg) scale(1.04)`;
       };
 
       box.addEventListener("pointerdown", (e) => {
+        if (e.target.closest("button, input, textarea, label")) return;
         isDragging = true;
         startX = e.clientX;
         box.setPointerCapture(e.pointerId);
       });
 
       box.addEventListener("pointermove", (e) => {
+        if (e.target.closest("button, input, textarea, label")) return;
         if (!isDragging) {
           const rect = box.getBoundingClientRect();
           const relX = (e.clientX - rect.left) / rect.width - 0.5;
-          updateTransform(relX * 40);
+          setAngle(relX * 36);
           return;
         }
-        const deltaX = e.clientX - startX;
-        updateTransform(currentAngle + deltaX * 0.35);
+        setAngle((e.clientX - startX) * 0.35);
       });
 
-      const resetOrSave = (e) => {
-        if (isDragging) {
-          currentAngle = 0;
-          isDragging = false;
-        }
-        img.style.transform = "rotateY(0deg) scale(1)";
+      const resetAngle = () => {
+        isDragging = false;
+        const img = box.querySelector("img");
+        if (img) img.style.transform = "rotateY(0deg) scale(1)";
       };
 
-      box.addEventListener("pointerup", resetOrSave);
-      box.addEventListener("pointerleave", resetOrSave);
+      box.addEventListener("pointerup", resetAngle);
+      box.addEventListener("pointerleave", resetAngle);
+    }
+
+    function createImageUploader(initialSrc, isSculpt, onImageChange) {
+      const box = document.createElement("div");
+      box.className = "eluma-media-box" + (isSculpt ? " eluma-sculpt-box" : "");
+
+      const img = document.createElement("img");
+      img.alt = isSculpt ? "Candle" : "Essential Candle";
+      if (initialSrc) {
+        img.src = initialSrc;
+      } else {
+        img.style.display = "none";
+      }
+
+      const fileInput = document.createElement("input");
+      fileInput.type = "file";
+      fileInput.accept = "image/*";
+      fileInput.style.display = "none";
+
+      const urlInput = document.createElement("input");
+      urlInput.type = "text";
+      urlInput.className = "eluma-url-input";
+      urlInput.placeholder = "الصقي رابط الصورة هنا أو ارفعي صورة";
+      urlInput.value = initialSrc && !initialSrc.startsWith("data:") ? initialSrc : "";
+
+      const controls = document.createElement("div");
+      controls.className = "eluma-img-controls";
+
+      const uploadBtn = document.createElement("button");
+      uploadBtn.type = "button";
+      uploadBtn.className = "eluma-btn-mini";
+      uploadBtn.textContent = "اختيار صورة";
+      uploadBtn.addEventListener("click", () => fileInput.click());
+
+      const clearBtn = document.createElement("button");
+      clearBtn.type = "button";
+      clearBtn.className = "eluma-btn-mini";
+      clearBtn.textContent = "إزالة الصورة";
+      clearBtn.addEventListener("click", () => {
+        img.src = "";
+        img.style.display = "none";
+        urlInput.value = "";
+        onImageChange("");
+      });
+
+      fileInput.addEventListener("change", () => {
+        const file = fileInput.files && fileInput.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const dataUrl = String(reader.result || "");
+          img.src = dataUrl;
+          img.style.display = "block";
+          urlInput.value = "";
+          onImageChange(dataUrl);
+        };
+        reader.readAsDataURL(file);
+      });
+
+      urlInput.addEventListener("input", () => {
+        const val = urlInput.value.trim();
+        if (val) {
+          img.src = val;
+          img.style.display = "block";
+        } else {
+          img.src = "";
+          img.style.display = "none";
+        }
+        onImageChange(val);
+      });
+
+      controls.appendChild(uploadBtn);
+      controls.appendChild(clearBtn);
+      box.appendChild(img);
+      box.appendChild(fileInput);
+      box.appendChild(controls);
+      box.appendChild(urlInput);
+
+      if (isSculpt) attach3DRotate(box);
+      return box;
     }
 
     function buildSections() {
@@ -2062,97 +2200,178 @@
       wrapper.className = "eluma-custom-section";
 
       // 1. الشموع الأساسية
-      const essentialTitle = document.createElement("h2");
-      essentialTitle.className = "eluma-section-title";
-      essentialTitle.textContent = "شموع أساسية — Essential Candles";
-      wrapper.appendChild(essentialTitle);
+      const essentialHeading = document.createElement("h2");
+      essentialHeading.className = "eluma-section-title";
+      essentialHeading.textContent = "شموع أساسية — Essential Candles";
+      wrapper.appendChild(essentialHeading);
 
       const essentialGrid = document.createElement("div");
       essentialGrid.className = "eluma-grid";
 
       const essentialCard = document.createElement("div");
       essentialCard.className = "eluma-card";
-      essentialCard.innerHTML = `
-        <div class="eluma-img-box" data-slot="essential-candle">
-          <img src="" alt="شموع أساسية" style="opacity:0.25;" />
-        </div>
-        <h3 class="eluma-editable" style="margin:0;font-size:1.1rem;">شموع أساسية — Essential Candles</h3>
-        <div style="font-size:12px;opacity:0.8;">اختر الحجم (Size):</div>
-        <div class="eluma-pills" id="eluma-size-pills">
-          ${sizes.map((s, i) => `<button type="button" class="eluma-pill ${i === 0 ? "active" : ""}" data-size="${s}">${s}</button>`).join("")}
-        </div>
-        <div style="font-size:12px;opacity:0.8;">اختر الرائحة (Smell):</div>
-        <div class="eluma-pills" id="eluma-scent-pills">
-          ${scents.map((sc, i) => `<button type="button" class="eluma-pill ${i === 0 ? "active" : ""}" data-scent="${sc}">${sc}</button>`).join("")}
-        </div>
-        <div class="eluma-effect-box" id="eluma-scent-effect">${scentEffects["فانيليا"]}</div>
-        <div class="eluma-price-row">
-          <span id="eluma-selected-size">50ml</span>
-          <span class="eluma-editable" data-price-slot="essential">السعر: —</span>
-        </div>
-      `;
+
+      const essentialTitleInput = document.createElement("input");
+      essentialTitleInput.type = "text";
+      essentialTitleInput.className = "eluma-text-input";
+      essentialTitleInput.value = state.essential.title;
+      essentialTitleInput.addEventListener("input", () => {
+        state.essential.title = essentialTitleInput.value;
+        saveState();
+      });
+
+      const essentialMedia = createImageUploader(state.essential.image, false, (newImg) => {
+        state.essential.image = newImg;
+        saveState();
+      });
+
+      const sizeLabel = document.createElement("div");
+      sizeLabel.style.fontSize = "12px";
+      sizeLabel.textContent = "الحجم (Size):";
+
+      const sizePillsWrap = document.createElement("div");
+      sizePillsWrap.className = "eluma-pills";
+      sizes.forEach((s) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "eluma-pill" + (state.essential.size === s ? " active" : "");
+        btn.textContent = s;
+        btn.addEventListener("click", () => {
+          sizePillsWrap.querySelectorAll(".eluma-pill").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          state.essential.size = s;
+          saveState();
+        });
+        sizePillsWrap.appendChild(btn);
+      });
+
+      const scentLabel = document.createElement("div");
+      scentLabel.style.fontSize = "12px";
+      scentLabel.textContent = "الرائحة (Smell):";
+
+      const effectBox = document.createElement("div");
+      effectBox.className = "eluma-effect-box";
+      effectBox.textContent = scentEffects[state.essential.scent] || scentEffects["فانيليا"];
+
+      const scentPillsWrap = document.createElement("div");
+      scentPillsWrap.className = "eluma-pills";
+      scents.forEach((sc) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "eluma-pill" + (state.essential.scent === sc ? " active" : "");
+        btn.textContent = sc;
+        btn.addEventListener("click", () => {
+          scentPillsWrap.querySelectorAll(".eluma-pill").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          state.essential.scent = sc;
+          effectBox.textContent = scentEffects[sc] || "";
+          saveState();
+        });
+        scentPillsWrap.appendChild(btn);
+      });
+
+      const essentialPriceRow = document.createElement("div");
+      essentialPriceRow.className = "eluma-price-box";
+      const essentialPriceLbl = document.createElement("span");
+      essentialPriceLbl.textContent = "السعر:";
+      const essentialPriceInput = document.createElement("input");
+      essentialPriceInput.type = "text";
+      essentialPriceInput.className = "eluma-text-input";
+      essentialPriceInput.placeholder = "اكتبي السعر هنا";
+      essentialPriceInput.value = state.essential.price;
+      essentialPriceInput.addEventListener("input", () => {
+        state.essential.price = essentialPriceInput.value;
+        saveState();
+      });
+      essentialPriceRow.appendChild(essentialPriceLbl);
+      essentialPriceRow.appendChild(essentialPriceInput);
+
+      essentialCard.appendChild(essentialMedia);
+      essentialCard.appendChild(essentialTitleInput);
+      essentialCard.appendChild(sizeLabel);
+      essentialCard.appendChild(sizePillsWrap);
+      essentialCard.appendChild(scentLabel);
+      essentialCard.appendChild(scentPillsWrap);
+      essentialCard.appendChild(effectBox);
+      essentialCard.appendChild(essentialPriceRow);
       essentialGrid.appendChild(essentialCard);
       wrapper.appendChild(essentialGrid);
 
-      // 2. قوالب الشموع التشكيلية (5 خانات)
-      const sculptTitle = document.createElement("h2");
-      sculptTitle.className = "eluma-section-title";
-      sculptTitle.textContent = "قوالب شموع تشكيلية — Sculpted Candles";
-      wrapper.appendChild(sculptTitle);
+      // 2. خمس خانات Candle
+      const candlesHeading = document.createElement("h2");
+      candlesHeading.className = "eluma-section-title";
+      candlesHeading.textContent = "Candle";
+      wrapper.appendChild(candlesHeading);
 
-      const sculptGrid = document.createElement("div");
-      sculptGrid.className = "eluma-grid";
+      const candlesGrid = document.createElement("div");
+      candlesGrid.className = "eluma-grid";
 
-      for (let i = 1; i <= 5; i++) {
+      state.candles.forEach((item, idx) => {
         const card = document.createElement("div");
         card.className = "eluma-card";
-        card.innerHTML = `
-          <div class="eluma-img-box eluma-sculpt-box" data-slot="sculpt-candle-${i}">
-            <img src="" alt="قالب شمعة ${i}" style="opacity:0.25;" />
-            <span class="eluma-rotate-hint">اسحب يميناً ويساراً للّف ↻</span>
-          </div>
-          <h3 class="eluma-editable" style="margin:0;font-size:1.05rem;">قالب شمعة ${i}</h3>
-          <p class="eluma-editable" style="margin:0;font-size:13px;line-height:1.6;opacity:0.85;">اكتبي هنا ما تعبّر عنه هذه الشمعة...</p>
-          <div class="eluma-price-row">
-            <span class="eluma-editable">الحجم / الوزن</span>
-            <span class="eluma-editable" data-price-slot="sculpt-${i}">السعر: —</span>
-          </div>
-        `;
-        sculptGrid.appendChild(card);
-        attach3DRotate(card.querySelector(".eluma-sculpt-box"));
-      }
-      wrapper.appendChild(sculptGrid);
 
-      // تفاعل الأزرار
-      const sizePills = essentialCard.querySelectorAll("#eluma-size-pills .eluma-pill");
-      const sizeLabel = essentialCard.querySelector("#eluma-selected-size");
-      sizePills.forEach(btn => {
-        btn.addEventListener("click", () => {
-          sizePills.forEach(b => b.classList.remove("active"));
-          btn.classList.add("active");
-          sizeLabel.textContent = btn.dataset.size;
+        const mediaBox = createImageUploader(item.image, true, (newImg) => {
+          state.candles[idx].image = newImg;
+          saveState();
         });
+
+        const titleInput = document.createElement("input");
+        titleInput.type = "text";
+        titleInput.className = "eluma-text-input";
+        titleInput.value = item.title || "Candle";
+        titleInput.addEventListener("input", () => {
+          state.candles[idx].title = titleInput.value;
+          saveState();
+        });
+
+        const descTextarea = document.createElement("textarea");
+        descTextarea.className = "eluma-textarea";
+        descTextarea.placeholder = "اكتبي الوصف والرائحة والحجم هنا...";
+        descTextarea.value = item.description;
+        descTextarea.addEventListener("input", () => {
+          state.candles[idx].description = descTextarea.value;
+          saveState();
+        });
+
+        const priceRow = document.createElement("div");
+        priceRow.className = "eluma-price-box";
+        const priceLbl = document.createElement("span");
+        priceLbl.textContent = "السعر:";
+        const priceInput = document.createElement("input");
+        priceInput.type = "text";
+        priceInput.className = "eluma-text-input";
+        priceInput.placeholder = "اكتبي السعر هنا";
+        priceInput.value = item.price;
+        priceInput.addEventListener("input", () => {
+          state.candles[idx].price = priceInput.value;
+          saveState();
+        });
+        priceRow.appendChild(priceLbl);
+        priceRow.appendChild(priceInput);
+
+        card.appendChild(mediaBox);
+        card.appendChild(titleInput);
+        card.appendChild(descTextarea);
+        card.appendChild(priceRow);
+        candlesGrid.appendChild(card);
       });
 
-      const scentPills = essentialCard.querySelectorAll("#eluma-scent-pills .eluma-pill");
-      const effectBox = essentialCard.querySelector("#eluma-scent-effect");
-      scentPills.forEach(btn => {
-        btn.addEventListener("click", () => {
-          scentPills.forEach(b => b.classList.remove("active"));
-          btn.classList.add("active");
-          effectBox.textContent = scentEffects[btn.dataset.scent] || "";
-        });
-      });
+      wrapper.appendChild(candlesGrid);
 
-      // إدراج القسم في أول المنتجات مباشرة
-      const firstProductNode = Array.from(document.querySelectorAll("h1, h2, h3, p, span, div")).find(el =>
+      const firstProductNode = Array.from(document.querySelectorAll("h1, h2, h3, p, span, div")).find((el) =>
         el.children.length === 0 &&
         (el.textContent.includes("شمعة مساج") || el.textContent.includes("زيت مساج") || el.textContent.includes("Massage"))
       );
 
       if (firstProductNode) {
-        const sectionContainer = firstProductNode.closest("section, main, [class*='grid'], [class*='products']") || firstProductNode.parentElement;
-        sectionContainer.parentElement.insertBefore(wrapper, sectionContainer);
+        const sectionContainer =
+          firstProductNode.closest("section, main, [class*='grid'], [class*='products']") ||
+          firstProductNode.parentElement;
+        if (sectionContainer && sectionContainer.parentElement) {
+          sectionContainer.parentElement.insertBefore(wrapper, sectionContainer);
+        } else {
+          document.body.prepend(wrapper);
+        }
       } else {
         document.body.prepend(wrapper);
       }
