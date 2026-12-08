@@ -2385,315 +2385,135 @@
     setTimeout(() => obs.disconnect(), 8000);
   })();
 </script>
-<style id="eluma-five-candles-style">
-  #eluma-five-candles-wrap {
-    max-width: 920px;
-    margin: 20px auto;
-    padding: 14px;
-    border: 1px solid #d8c9b8;
-    border-radius: 14px;
-    background: #fffcf8;
-    direction: rtl;
-    box-sizing: border-box;
-    font-size: 13px;
-  }
-  .eluma-fc-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 12px;
-  }
-  .eluma-fc-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 12px;
-  }
-  .eluma-fc-card {
-    border: 1px solid #e6d9c8;
-    border-radius: 12px;
-    padding: 10px;
-    background: #ffffff;
-  }
-  .eluma-fc-imgbox {
-    width: 100%;
-    height: 130px;
-    border: 1px dashed #d3c2ae;
-    border-radius: 10px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-    background: #faf5ef;
-    margin-bottom: 8px;
-    color: #7c6855;
-    font-size: 12px;
-  }
-  .eluma-fc-imgbox img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-  .eluma-fc-inp {
-    width: 100%;
-    padding: 6px 8px;
-    border: 1px solid #d5c5b2;
-    border-radius: 8px;
-    margin-top: 6px;
-    box-sizing: border-box;
-    font-size: 12px;
-  }
-  .eluma-fc-btn {
-    padding: 6px 10px;
-    border-radius: 8px;
-    border: 1px solid #5c4938;
-    background: #5c4938;
-    color: #fff;
-    cursor: pointer;
-    font-size: 12px;
-    margin-top: 6px;
-  }
-  .eluma-fc-btn.ghost {
-    background: #fff;
-    color: #3d2f23;
-  }
-  .eluma-fc-gift {
-    margin-top: 14px;
-    padding-top: 12px;
-    border-top: 1px dashed #cbbba8;
-  }
-  .eluma-fc-sizes {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-    margin: 8px 0;
-  }
-  .eluma-fc-sz {
-    padding: 5px 12px;
-    border-radius: 999px;
-    border: 1px solid #5c4938;
-    background: #fff;
-    color: #3d2f23;
-    cursor: pointer;
-    font-size: 12px;
-  }
-  .eluma-fc-sz.active {
-    background: #5c4938;
-    color: #fff;
-  }
-</style>
-
 <script>
-(function () {
-  if (window.__elumaFiveCandlesInit) return;
-  window.__elumaFiveCandlesInit = true;
+(function(){
+  if(window.__elumaAllInOneV2)return;window.__elumaAllInOneV2=1;
+  const PASS="eluma2026",KEY="eluma_code_ok_v2";
+  const isOk=()=>{try{return sessionStorage.getItem(KEY)==="1"}catch(e){return 0}};
+  const setOk=v=>{try{v?sessionStorage.setItem(KEY,"1"):sessionStorage.removeItem(KEY)}catch(e){}};
 
-  const PASS = "eluma2026";
-  const ADM_KEY = "eluma_adm_session_v2";
-  const DATA_KEY = "eluma_five_candles_data_v1";
+  function lockCandles(){
+    const ok=isOk();
+    const blocks=document.querySelectorAll("section,article,form,fieldset,div");
+    for(let i=0;i<blocks.length;i++){
+      const box=blocks[i];
+      if(box.id==="eluma-cart-gift")continue;
+      const t=(box.textContent||"").toLowerCase();
+      if(!(t.includes("candle")||t.includes("شموع أساسية")||t.includes("شموع اساسيه")))continue;
+      if(!box.querySelector("input,textarea,select,[contenteditable],button"))continue;
 
-  const DEFAULT_ITEMS = [
-    { id: "c1", name: "شمعة أساسية — Essential Candle", desc: "", price: "", size: "" },
-    { id: "c2", name: "شكل 1", desc: "", price: "", size: "" },
-    { id: "c3", name: "شكل 2", desc: "", price: "", size: "" },
-    { id: "c4", name: "شكل 3", desc: "", price: "", size: "" },
-    { id: "c5", name: "شكل 4", desc: "", price: "", size: "" }
-  ];
-
-  const isAdm = () => {
-    try { return sessionStorage.getItem(ADM_KEY) === "1"; } catch (e) { return false; }
-  };
-  const setAdm = (v) => {
-    try { v ? sessionStorage.setItem(ADM_KEY, "1") : sessionStorage.removeItem(ADM_KEY); } catch (e) {}
-  };
-  const loadData = () => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(DATA_KEY));
-      return saved && Array.isArray(saved.items) && saved.items.length === 5
-        ? saved
-        : { items: DEFAULT_ITEMS, size: "Small", selectedIds: [] };
-    } catch (e) {
-      return { items: DEFAULT_ITEMS, size: "Small", selectedIds: [] };
-    }
-  };
-  const saveData = (d) => {
-    try { localStorage.setItem(DATA_KEY, JSON.stringify(d)); } catch (e) {}
-  };
-
-  let state = loadData();
-
-  function render() {
-    const old = document.getElementById("eluma-five-candles-wrap");
-    if (old) old.remove();
-
-    const admin = isAdm();
-    const wrap = document.createElement("div");
-    wrap.id = "eluma-five-candles-wrap";
-
-    const head = document.createElement("div");
-    head.className = "eluma-fc-head";
-    head.innerHTML = `<strong>الشموع الأساسية والأشكال الخمسة</strong>`;
-
-    const admBtn = document.createElement("button");
-    admBtn.type = "button";
-    admBtn.className = "eluma-fc-btn ghost";
-    admBtn.textContent = admin ? "قفل وضع التعديل" : "دخول الأدمن";
-    admBtn.onclick = () => {
-      if (admin) { setAdm(false); render(); return; }
-      const p = window.prompt("أدخلي كلمة المرور:");
-      if (p === PASS) { setAdm(true); render(); }
-      else if (p !== null) { window.alert("كلمة المرور غير صحيحة"); }
-    };
-    head.appendChild(admBtn);
-    wrap.appendChild(head);
-
-    const grid = document.createElement("div");
-    grid.className = "eluma-fc-grid";
-
-    state.items.forEach((item, idx) => {
-      const card = document.createElement("div");
-      card.className = "eluma-fc-card";
-
-      const imgBox = document.createElement("div");
-      imgBox.className = "eluma-fc-imgbox";
-      if (item.img) {
-        const im = document.createElement("img");
-        im.src = item.img;
-        im.alt = item.name;
-        imgBox.appendChild(im);
-      } else {
-        imgBox.textContent = admin ? "اضغطي لرفع صورة" : "بانتظار إضافة الصورة";
-      }
-
-      const fileInp = document.createElement("input");
-      fileInp.type = "file";
-      fileInp.accept = "image/*";
-      fileInp.style.display = "none";
-      fileInp.onchange = () => {
-        const f = fileInp.files && fileInp.files[0];
-        if (!f) return;
-        const r = new FileReader();
-        r.onload = () => {
-          state.items[idx].img = String(r.result || "");
-          saveData(state);
-          render();
-        };
-        r.readAsDataURL(f);
-      };
-
-      if (admin) {
-        imgBox.style.cursor = "pointer";
-        imgBox.onclick = () => fileInp.click();
-      }
-      card.appendChild(imgBox);
-      card.appendChild(fileInp);
-
-      const titleEl = document.createElement("div");
-      titleEl.style.fontWeight = "bold";
-      titleEl.textContent = item.name;
-      card.appendChild(titleEl);
-
-      if (admin) {
-        const nameInp = document.createElement("input");
-        nameInp.className = "eluma-fc-inp";
-        nameInp.placeholder = "اسم الشمعة / الشكل";
-        nameInp.value = item.name;
-        nameInp.oninput = () => { state.items[idx].name = nameInp.value; titleEl.textContent = nameInp.value; saveData(state); };
-
-        const descInp = document.createElement("input");
-        descInp.className = "eluma-fc-inp";
-        descInp.placeholder = "الوصف";
-        descInp.value = item.desc || "";
-        descInp.oninput = () => { state.items[idx].desc = descInp.value; saveData(state); };
-
-        const priceInp = document.createElement("input");
-        priceInp.className = "eluma-fc-inp";
-        priceInp.placeholder = "السعر";
-        priceInp.value = item.price || "";
-        priceInp.oninput = () => { state.items[idx].price = priceInp.value; saveData(state); };
-
-        const sizeInp = document.createElement("input");
-        sizeInp.className = "eluma-fc-inp";
-        sizeInp.placeholder = "الحجم / الوزن";
-        sizeInp.value = item.size || "";
-        sizeInp.oninput = () => { state.items[idx].size = sizeInp.value; saveData(state); };
-
-        card.appendChild(nameInp);
-        card.appendChild(descInp);
-        card.appendChild(priceInp);
-        card.appendChild(sizeInp);
-      } else {
-        const meta = document.createElement("div");
-        meta.style.cssText = "color:#5f4c3b;margin-top:4px;line-height:1.5;";
-        meta.textContent = [
-          item.desc ? `الوصف: ${item.desc}` : "",
-          item.size ? `الحجم/الوزن: ${item.size}` : "",
-          item.price ? `السعر: ${item.price}` : ""
-        ].filter(Boolean).join(" • ") || "عرض التفاصيل قريباً";
-        card.appendChild(meta);
-      }
-
-      const pickBtn = document.createElement("button");
-      pickBtn.type = "button";
-      const isPicked = state.selectedIds.includes(item.id);
-      pickBtn.className = "eluma-fc-btn" + (isPicked ? "" : " ghost");
-      pickBtn.textContent = isPicked ? "مضاف للبوكس ✓" : "أضف للبوكس";
-      pickBtn.onclick = () => {
-        if (isPicked) {
-          state.selectedIds = state.selectedIds.filter((id) => id !== item.id);
-        } else {
-          state.selectedIds.push(item.id);
+      box.querySelectorAll("input,textarea,select").forEach(inp=>{
+        if(inp.type==="button"||inp.type==="submit")return;
+        inp.disabled=!ok;
+        if(inp.type==="file")inp.style.display=ok?"":"none";
+      });
+      box.querySelectorAll("[contenteditable]").forEach(ed=>{
+        ed.setAttribute("contenteditable",ok?"true":"false");
+      });
+      box.querySelectorAll("button").forEach(btn=>{
+        if(btn.id==="eluma-code-btn")return;
+        const bt=(btn.textContent||"").trim();
+        if(/رفع|تعديل|حذف|إضافة|اضافة|حفظ/.test(bt)){
+          btn.style.display=ok?"":"none";
+          btn.disabled=!ok;
         }
-        saveData(state);
-        render();
-      };
-      card.appendChild(pickBtn);
-
-      grid.appendChild(card);
-    });
-
-    wrap.appendChild(grid);
-
-    // قسم Gift Box (Small / Medium / Large + البوكس مجاني عند اختيار 3 منتجات)
-    const giftDiv = document.createElement("div");
-    giftDiv.className = "eluma-fc-gift";
-
-    const count = state.selectedIds.length;
-    const boxFree = count >= 3;
-
-    giftDiv.innerHTML = `
-      <div><strong>Gift Box</strong> — ${boxFree ? "Gift Box: Free (اكتمل اختيار 3 منتجات)" : `اختر 3 منتجات ليصبح الـ Gift Box مجانياً (${count}/3)`}</div>
-    `;
-
-    const szRow = document.createElement("div");
-    szRow.className = "eluma-fc-sizes";
-    ["Small", "Medium", "Large"].forEach((sz) => {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = "eluma-fc-sz" + (state.size === sz ? " active" : "");
-      b.textContent = sz;
-      b.onclick = () => {
-        state.size = sz;
-        saveData(state);
-        render();
-      };
-      szRow.appendChild(b);
-    });
-    giftDiv.appendChild(szRow);
-
-    const chosenNames = state.items.filter((i) => state.selectedIds.includes(i.id)).map((i) => i.name);
-    const summary = document.createElement("div");
-    summary.style.color = "#4a3828";
-    summary.textContent = `الحجم: ${state.size} | المختار: ${chosenNames.length ? chosenNames.join(" ، ") : "لا يوجد"} | حالة البوكس: ${boxFree ? "Free" : "مدفوع"}`;
-    giftDiv.appendChild(summary);
-
-    wrap.appendChild(giftDiv);
-    document.body.appendChild(wrap);
+      });
+    }
+    const sb=document.getElementById("eluma-code-btn");
+    if(sb)sb.textContent=ok?"قفل التعديل":"دخول بالكود";
   }
 
-  document.readyState === "loading"
-    ? document.addEventListener("DOMContentLoaded", render, { once: true })
-    : render();
+  function findCart(){
+    const candidates=document.querySelectorAll("#cart,.cart,[id*='cart'],[class*='cart'],aside,section,div");
+    for(let i=0;i<candidates.length;i++){
+      const el=candidates[i];
+      if(el.id==="eluma-cart-gift")continue;
+      const txt=(el.textContent||"").toLowerCase();
+      if((txt.includes("سلة")||txt.includes("الطلبات")||txt.includes("cart")||txt.includes("order"))&&el.offsetHeight>50&&el.offsetHeight<1000){
+        return el;
+      }
+    }
+    return null;
+  }
+
+  function initGiftInCart(){
+    const cart=findCart();
+    if(!cart||document.getElementById("eluma-cart-gift"))return;
+
+    let sz="Small";
+    const box=document.createElement("div");
+    box.id="eluma-cart-gift";
+    box.style.cssText="margin:8px 0;padding:10px;border:1px solid #d8c9b8;border-radius:10px;background:#fffcf8;font-size:12.5px;direction:rtl;color:#3d2f23";
+
+    const msg=document.createElement("div");
+    msg.style.marginBottom="6px";
+
+    const row=document.createElement("div");
+    row.style.cssText="display:flex;gap:6px;flex-wrap:wrap";
+
+    const countItems=()=>{
+      const nums=Array.from(cart.querySelectorAll("input[type='number']"));
+      if(nums.length){
+        return nums.reduce((sum,inp)=>sum+(Math.max(0,parseInt(inp.value,10)||0)),0);
+      }
+      return cart.querySelectorAll("li,.cart-item,[class*='cart-item'],[class*='item']").length;
+    };
+
+    const upd=()=>{
+      const c=countItems();
+      msg.textContent=c>=3
+        ?`🎁 Gift Box (${sz}): For Free`
+        :`🎁 Gift Box (${sz}): اشتري 3 منتجات أو أكتر واحصل على البوكس For Free (${c}/3)`;
+    };
+
+    ["Small","Medium","Large"].forEach(s=>{
+      const b=document.createElement("button");
+      b.type="button";
+      b.textContent=s;
+      const active=s===sz;
+      b.style.cssText="padding:3px 10px;border-radius:999px;border:1px solid #5c4938;cursor:pointer;font-size:12px;background:"+(active?"#5c4938":"#fff")+";color:"+(active?"#fff":"#3d2f23");
+      b.onclick=()=>{
+        sz=s;
+        row.querySelectorAll("button").forEach(btn=>{
+          const on=btn.textContent===s;
+          btn.style.background=on?"#5c4938":"#fff";
+          btn.style.color=on?"#fff":"#3d2f23";
+        });
+        upd();
+      };
+      row.appendChild(b);
+    });
+
+    box.append(msg,row);
+    cart.insertBefore(box,cart.firstChild);
+    upd();
+
+    cart.addEventListener("click",()=>setTimeout(upd,80));
+    cart.addEventListener("change",upd);
+  }
+
+  function start(){
+    if(!document.getElementById("eluma-code-btn")){
+      const b=document.createElement("button");
+      b.id="eluma-code-btn";
+      b.type="button";
+      b.style.cssText="position:fixed;bottom:12px;left:12px;z-index:9999;padding:5px 10px;border-radius:8px;border:1px solid #cbbba8;background:#fffcf8;color:#3d2f23;font-size:12px;cursor:pointer";
+      b.textContent=isOk()?"قفل التعديل":"دخول بالكود";
+      b.onclick=()=>{
+        if(isOk()){setOk(0);lockCandles();return;}
+        const p=window.prompt("أدخلي الكود:");
+        if(p===PASS){setOk(1);lockCandles();}
+        else if(p!==null){window.alert("الكود غير صحيح");}
+      };
+      document.body.appendChild(b);
+    }
+    lockCandles();
+    initGiftInCart();
+  }
+
+  document.readyState==="loading"
+    ?document.addEventListener("DOMContentLoaded",start,{once:true})
+    :start();
 })();
 </script>
 </body>   
