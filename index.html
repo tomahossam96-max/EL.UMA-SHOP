@@ -2385,6 +2385,47 @@
     setTimeout(() => obs.disconnect(), 8000);
   })();
 </script>
+  <style>
+  #eluma-mini-gift{max-width:860px;margin:16px auto;padding:12px;border:1px solid #d8c9b8;border-radius:12px;background:#fffcf8;direction:rtl;font-size:13px}
+  .eluma-g-btn{padding:5px 10px;border-radius:7px;border:1px solid #5c4938;background:#5c4938;color:#fff;cursor:pointer;margin:4px 0 0 6px;font-size:12px}
+  .eluma-g-btn.w{background:#fff;color:#3d2f23}
+</style>
+<script>
+(function(){
+  if(window.__elumaMiniGift)return;window.__elumaMiniGift=1;
+  const PASS="eluma2026",KEY="eluma_adm_tiny";
+  const isAdm=()=>{try{return sessionStorage.getItem(KEY)==="1"}catch(e){return 0}};
+  const setAdm=v=>{try{v?sessionStorage.setItem(KEY,"1"):sessionStorage.removeItem(KEY)}catch(e){}};
+  function lockUI(){
+    const a=isAdm();
+    document.querySelectorAll('input[type="file"],input[type="url"],.eluma-img-controls,.eluma-url-input,[data-admin-only]').forEach(el=>el.style.display=a?"":"none");
+    document.querySelectorAll('[contenteditable]').forEach(el=>el.setAttribute("contenteditable",a?"true":"false"));
+    const b=document.getElementById("eluma-adm-b");if(b)b.textContent=a?"قفل التعديل":"دخول بالباسورد";
+  }
+  function init(){
+    if(document.getElementById("eluma-mini-gift"))return;
+    let count=0,sz="Small";
+    const box=document.createElement("div");box.id="eluma-mini-gift";
+    box.innerHTML=`<strong>🎁 Gift Box</strong> — الأحجام: Small / Medium / Large (3 منتجات Free من اختيارك)<div id="eluma-g-st" style="margin:6px 0">الحجم: ${sz} | منتجات Free: 0 / 3</div>`;
+    const st=box.querySelector("#eluma-g-st");
+    const upd=()=>{st.textContent=`الحجم: ${sz} | منتجات Free: ${Math.min(count,3)} / 3`};
+    ["Small","Medium","Large"].forEach(s=>{
+      const btn=document.createElement("button");btn.type="button";btn.className="eluma-g-btn w";btn.textContent=s;
+      btn.onclick=()=>{sz=s;upd()};box.appendChild(btn);
+    });
+    const add=document.createElement("button");add.type="button";add.className="eluma-g-btn";add.textContent="+ إضافة منتج Free (حتى 3)";
+    add.onclick=()=>{if(count<3){count++;upd()}else{alert("اخترت 3 منتجات Free بالفعل")}};
+    const adm=document.createElement("button");adm.id="eluma-adm-b";adm.type="button";adm.className="eluma-g-btn w";
+    adm.onclick=()=>{
+      if(isAdm()){setAdm(0);lockUI();return}
+      const p=prompt("الباسورد:");if(p===PASS){setAdm(1);lockUI()}else if(p!==null)alert("غلط");
+    };
+    box.appendChild(add);box.appendChild(adm);
+    document.body.appendChild(box);lockUI();
+  }
+  document.readyState==="loading"?document.addEventListener("DOMContentLoaded",init,{once:true}):init();
+})();
+</script>
 </body>   
 </html>
 ```[cite: 7]
