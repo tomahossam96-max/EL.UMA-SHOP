@@ -1820,8 +1820,38 @@
       applySavedPhotosToUI();
       updateFooterIgDisplay();
     });
-  </script>
-</body>
+  </script>  
+  <script>
+(function() {
+  const SECRET_KEY = "eluma";
+  const ADMIN_PASS = "eluma2026";
+  const params = new URLSearchParams(window.location.search);
+  const hasSecretLink = params.get("admin") === SECRET_KEY;
+
+  function setAdminMode(enabled) {
+    document.querySelectorAll('a[href="#owner-panel"], #hero-cta-owner, #owner-panel, [id*="owner"], [class*="upload"], label:has(input[type="file"])').forEach(el => {
+      el.style.display = enabled ? "" : "none";
+    });
+  }
+
+  // إخفاء أدوات الإدارة ورفع الصور عن العملاء
+  setAdminMode(false);
+
+  // عند فتح الرابط السري اطلب الباسورد
+  if (hasSecretLink) {
+    window.addEventListener("DOMContentLoaded", function() {
+      const entered = prompt("أدخلي كلمة سر إدارة متجر eluma:");
+      if (entered === ADMIN_PASS) {
+        setAdminMode(true);
+      } else {
+        setAdminMode(false);
+        alert("كلمة السر غير صحيحة");
+      }
+    });
+  }
+})();
+</script>
+</body>   
 </html>
 ```[cite: 7]
 
