@@ -2407,5 +2407,556 @@
     renderAll();
   })();
 </script>
+  <style>
+  .eluma-catalog-wrap {
+    max-width: 1140px;
+    margin: 40px auto;
+    padding: 0 18px;
+    direction: rtl;
+    font-family: inherit;
+  }
+  .eluma-cat-block {
+    margin-bottom: 52px;
+  }
+  .eluma-cat-heading {
+    font-size: 1.65rem;
+    font-weight: 700;
+    color: #3a2b22;
+    text-align: center;
+    margin-bottom: 8px;
+    letter-spacing: 0.3px;
+  }
+  .eluma-cat-line {
+    width: 64px;
+    height: 2px;
+    background: #c59b6d;
+    margin: 0 auto 28px auto;
+    border-radius: 2px;
+  }
+  .eluma-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    gap: 22px;
+  }
+  .eluma-item-card {
+    background: rgba(253, 249, 244, 0.92);
+    border: 1px solid rgba(197, 155, 109, 0.28);
+    border-radius: 18px;
+    padding: 16px;
+    box-shadow: 0 6px 20px rgba(45, 31, 22, 0.06);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+  .eluma-item-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgba(45, 31, 22, 0.1);
+  }
+  .eluma-item-img-box {
+    width: 100%;
+    height: 230px;
+    border-radius: 13px;
+    background: #f2e8dc;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 14px;
+  }
+  .eluma-item-img-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .eluma-img-placeholder {
+    color: #8c7361;
+    font-size: 0.9rem;
+    text-align: center;
+    padding: 12px;
+  }
+  .eluma-item-name {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #2f221b;
+    margin: 0 0 8px 0;
+  }
+  .eluma-item-desc {
+    font-size: 0.93rem;
+    color: #5c493d;
+    line-height: 1.65;
+    margin: 0 0 12px 0;
+    min-height: 44px;
+  }
+  .eluma-scent-box {
+    background: #f7efe6;
+    border: 1px solid rgba(197, 155, 109, 0.35);
+    border-radius: 10px;
+    padding: 8px 10px;
+    margin-bottom: 12px;
+    font-size: 0.88rem;
+    color: #3a2b22;
+  }
+  .eluma-scent-display {
+    font-weight: 600;
+  }
+  .eluma-scent-select {
+    display: none;
+    width: 100%;
+    margin-top: 6px;
+    padding: 6px 8px;
+    border-radius: 8px;
+    border: 1px solid #c59b6d;
+    background: #fff;
+    color: #2f221b;
+    font-family: inherit;
+    font-size: 0.86rem;
+  }
+  body.eluma-admin-unlocked .eluma-scent-select {
+    display: block;
+  }
+  .eluma-item-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-top: 1px solid rgba(197, 155, 109, 0.22);
+    padding-top: 12px;
+    margin-top: auto;
+  }
+  .eluma-item-price {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #8b5e34;
+  }
+  .eluma-admin-controls {
+    display: none;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px dashed #c59b6d;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  body.eluma-admin-unlocked .eluma-admin-controls {
+    display: flex;
+  }
+  .eluma-ctrl-btn {
+    background: #3a2b22;
+    color: #fdf8f2;
+    border: none;
+    border-radius: 8px;
+    padding: 6px 11px;
+    font-size: 0.82rem;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .eluma-ctrl-btn.secondary {
+    background: #c59b6d;
+    color: #241913;
+    font-weight: 600;
+  }
+  .eluma-sync-status {
+    text-align: center;
+    font-size: 0.82rem;
+    color: #7a6252;
+    margin-bottom: 18px;
+  }
+</style>
+
+<section id="eluma-main-catalog" class="eluma-catalog-wrap" dir="rtl">
+  <div id="eluma-sync-status" class="eluma-sync-status"></div>
+
+  <div class="eluma-cat-block">
+    <h2 class="eluma-cat-heading">شموع المساج</h2>
+    <div class="eluma-cat-line"></div>
+    <div class="eluma-cards-grid" id="eluma-massage-candles-grid"></div>
+  </div>
+
+  <div class="eluma-cat-block">
+    <h2 class="eluma-cat-heading">شمع بفنون تشكيلية</h2>
+    <div class="eluma-cat-line"></div>
+    <div class="eluma-cards-grid" id="eluma-art-candles-grid"></div>
+  </div>
+
+  <div class="eluma-cat-block">
+    <h2 class="eluma-cat-heading">شموع أساسية</h2>
+    <div class="eluma-cat-line"></div>
+    <div class="eluma-cards-grid" id="eluma-essential-candles-grid"></div>
+  </div>
+
+  <div class="eluma-cat-block">
+    <h2 class="eluma-cat-heading">زيوت المساج والزيوت العطرية</h2>
+    <div class="eluma-cat-line"></div>
+    <div class="eluma-cards-grid" id="eluma-oils-grid"></div>
+  </div>
+
+  <div class="eluma-cat-block">
+    <h2 class="eluma-cat-heading">أدوات المساج الخشبية</h2>
+    <div class="eluma-cat-line"></div>
+    <div class="eluma-cards-grid" id="eluma-tools-grid"></div>
+  </div>
+</section>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import {
+    getFirestore,
+    doc,
+    getDoc,
+    setDoc,
+    onSnapshot
+  } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  const ADMIN_PASS = "eluma2026";
+  const STORAGE_KEY = "eluma_full_catalog_v2";
+  const DOC_PATH = ["eluma_store", "catalog_full"];
+
+  const FIREBASE_CONFIG = {
+    apiKey: "AIzaSyArnGSS4QI2XnV9DY3Etl29luYXL_M-foc",
+    authDomain: "eluma-store.firebaseapp.com",
+    projectId: "eluma-store",
+    storageBucket: "eluma-store.firebasestorage.app",
+    messagingSenderId: "742649259602",
+    appId: "1:742649259602:web:e10209febe76dbc82da18b",
+    measurementId: "G-FK23120QFM"
+  };
+
+  const defaultScents = [
+    "فانيلا",
+    "لافندر",
+    "عنبر",
+    "إيكالبتوس",
+    "ريحة ٥",
+    "ريحة ٦",
+    "بدون ريحة"
+  ];
+
+  function makeItems(prefix, labelPrefix, count) {
+    return Array.from({ length: count }, (_, i) => ({
+      id: `${prefix}-${i + 1}`,
+      name: `${labelPrefix} ${i + 1}`,
+      desc: "أضيفي وصف المنتج وتفاصيله هنا...",
+      price: "أضيفي السعر",
+      scent: "بدون ريحة",
+      img: ""
+    }));
+  }
+
+  const defaultCatalog = {
+    scents: defaultScents,
+    massage: [
+      { id: "msg-1", name: "شمعة مساج ٥٠ مل", desc: "برطمان زجاج شفاف بفوهة صب سهلة للاستخدام الدافئ.", price: "أضيفي السعر", scent: "فانيلا", img: "" },
+      { id: "msg-2", name: "شمعة مساج ١٠٠ مل", desc: "برطمان زجاج شفاف بفوهة صب سهلة للاستخدام الدافئ.", price: "أضيفي السعر", scent: "لافندر", img: "" },
+      { id: "msg-3", name: "شمعة مساج ١٥٠ مل", desc: "برطمان زجاج شفاف بفوهة صب سهلة للاستخدام الدافئ.", price: "أضيفي السعر", scent: "عنبر", img: "" },
+      { id: "msg-4", name: "شمعة مساج ٢٥٠ مل", desc: "برطمان زجاج شفاف بفوهة صب سهلة للاستخدام الدافئ.", price: "أضيفي السعر", scent: "إيكالبتوس", img: "" }
+    ],
+    art: makeItems("art", "شمعة فنية", 6),
+    essential: makeItems("ess", "شمعة أساسية", 6),
+    oils: [
+      { id: "oil-1", name: "زيت جوجوبا طبيعي", desc: "زيت ناقل نقي في زجاجة بنية لحماية الجودة.", price: "أضيفي السعر", scent: "بدون ريحة", img: "" },
+      { id: "oil-2", name: "زيت زيتون للمساج", desc: "زيت طبيعي مرطب في زجاجة بنية مخصصة للمساج.", price: "أضيفي السعر", scent: "بدون ريحة", img: "" },
+      { id: "oil-3", name: "زيت عطري — فانيلا", desc: "زيت عطري دافئ للاسترخاء والهدوء.", price: "أضيفي السعر", scent: "فانيلا", img: "" },
+      { id: "oil-4", name: "زيت عطري — لافندر", desc: "زيت عطري مهدئ للأعصاب والنوم العميق.", price: "أضيفي السعر", scent: "لافندر", img: "" },
+      { id: "oil-5", name: "زيت عطري — عنبر", desc: "زيت عطري شرقي دافئ بلمسة فاخرة.", price: "أضيفي السعر", scent: "عنبر", img: "" },
+      { id: "oil-6", name: "زيت عطري — إيكالبتوس", desc: "زيت عطري منعش لتجديد النشاط وتنقية الجو.", price: "أضيفي السعر", scent: "إيكالبتوس", img: "" }
+    ],
+    tools: [
+      { id: "tool-1", name: "أداة مساج خشبية زجزاج", desc: "أداة مساج خشبية مصممة لتحفيز الدورة الدموية وإرخاء العضلات.", price: "أضيفي السعر", scent: "بدون ريحة", img: "" },
+      { id: "tool-2", name: "أداة مساج خشبية ٢", desc: "أضيفي وصف الأداة وتفاصيلها هنا...", price: "أضيفي السعر", scent: "بدون ريحة", img: "" },
+      { id: "tool-3", name: "أداة مساج خشبية ٣", desc: "أضيفي وصف الأداة وتفاصيلها هنا...", price: "أضيفي السعر", scent: "بدون ريحة", img: "" }
+    ]
+  };
+
+  const CATEGORIES = [
+    { key: "massage", gridId: "eluma-massage-candles-grid", hasScent: true },
+    { key: "art", gridId: "eluma-art-candles-grid", hasScent: true },
+    { key: "essential", gridId: "eluma-essential-candles-grid", hasScent: true },
+    { key: "oils", gridId: "eluma-oils-grid", hasScent: true },
+    { key: "tools", gridId: "eluma-tools-grid", hasScent: false }
+  ];
+
+  let currentCatalog = loadLocalCatalog();
+  let catalogRef = null;
+
+  function applyOwnerVisibility(enabled) {
+    document.body.classList.toggle("eluma-admin-unlocked", enabled);
+    document
+      .querySelectorAll('a[href="#owner-panel"], #hero-cta-owner, #owner-panel, [id*="owner"], [class*="upload"], label:has(input[type="file"])')
+      .forEach((el) => {
+        if (!el.closest("#eluma-main-catalog")) {
+          el.style.display = enabled ? "" : "none";
+        }
+      });
+  }
+
+  function initAdminSession() {
+    const params = new URLSearchParams(window.location.search);
+    const hasSecretLink = params.get("admin") === "eluma";
+    let unlocked = sessionStorage.getItem("eluma_admin_ok") === ADMIN_PASS;
+
+    if (hasSecretLink && !unlocked) {
+      const entered = prompt("أدخلي كلمة سر إدارة متجر eluma:");
+      if (entered === ADMIN_PASS) {
+        sessionStorage.setItem("eluma_admin_ok", ADMIN_PASS);
+        unlocked = true;
+      } else {
+        alert("كلمة السر غير صحيحة");
+      }
+    }
+
+    applyOwnerVisibility(unlocked);
+    return unlocked;
+  }
+
+  function updateSubtitleOnce() {
+    const targetPhrase = "Slow down, breathe deeply, and welcome calm into your space.";
+    document.querySelectorAll("p, span, div").forEach((el) => {
+      if (
+        !el.closest("#eluma-main-catalog") &&
+        el.children.length === 0 &&
+        (el.textContent.includes("بوز جانبي") || el.textContent.includes("شموع مساج طبيعية"))
+      ) {
+        el.textContent = targetPhrase;
+      }
+    });
+  }
+
+  function mergeWithDefaults(data) {
+    const base = JSON.parse(JSON.stringify(defaultCatalog));
+    if (!data || typeof data !== "object") return base;
+    base.scents = Array.isArray(data.scents) && data.scents.length === 7 ? data.scents : defaultScents.slice();
+    CATEGORIES.forEach(({ key }) => {
+      if (Array.isArray(data[key]) && data[key].length > 0) {
+        base[key] = key === "tools" ? data[key].slice(0, 3) : data[key];
+      }
+    });
+    return base;
+  }
+
+  function loadLocalCatalog() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      return mergeWithDefaults(saved);
+    } catch (e) {}
+    return JSON.parse(JSON.stringify(defaultCatalog));
+  }
+
+  function saveLocalCatalog(data) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    } catch (e) {}
+  }
+
+  function setStatusText(msg) {
+    const el = document.getElementById("eluma-sync-status");
+    if (el) el.textContent = msg;
+  }
+
+  function compressImage(file) {
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const maxSide = 650;
+          let { width, height } = img;
+          if (width > maxSide || height > maxSide) {
+            if (width > height) {
+              height = Math.round((height * maxSide) / width);
+              width = maxSide;
+            } else {
+              width = Math.round((width * maxSide) / height);
+              height = maxSide;
+            }
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, width, height);
+          resolve(canvas.toDataURL("image/jpeg", 0.72));
+        };
+        img.onerror = () => resolve(reader.result);
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function saveCatalog(data) {
+    currentCatalog = data;
+    saveLocalCatalog(data);
+    renderAll();
+
+    if (catalogRef) {
+      try {
+        setStatusText("جاري حفظ التعديلات لكل العملاء...");
+        await setDoc(catalogRef, data, { merge: true });
+        setStatusText("تم الحفظ والمزامنة مع قاعدة البيانات");
+      } catch (err) {
+        setStatusText("تم الحفظ محلياً — تأكدي من تفعيل قاعدة بيانات Firestore");
+      }
+    }
+  }
+
+  function renderGrid(categoryKey, containerId, hasScent) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+    const items = currentCatalog[categoryKey] || [];
+    const scents = currentCatalog.scents || defaultScents;
+    const fragment = document.createDocumentFragment();
+
+    items.forEach((item, idx) => {
+      const card = document.createElement("div");
+      card.className = "eluma-item-card";
+
+      const imgContent = item.img
+        ? `<img src="${item.img}" alt="${item.name}" />`
+        : `<div class="eluma-img-placeholder">صورة المنتج — eluma</div>`;
+
+      const optionsHtml = scents
+        .map(
+          (scentName, sIdx) =>
+            `<option value="${scentName}" ${item.scent === scentName ? "selected" : ""}>${
+              sIdx === 6 ? "بدون ريحة" : scentName
+            }</option>`
+        )
+        .join("");
+
+      const scentSectionHtml = hasScent
+        ? `<div class="eluma-scent-box">
+            <div>الريحة: <span class="eluma-scent-display">${item.scent || "بدون ريحة"}</span></div>
+            <select class="eluma-scent-select" aria-label="اختيار الريحة">${optionsHtml}</select>
+          </div>`
+        : "";
+
+      card.innerHTML = `
+        <div>
+          <div class="eluma-item-img-box">${imgContent}</div>
+          <h3 class="eluma-item-name">${item.name}</h3>
+          <p class="eluma-item-desc">${item.desc}</p>
+          ${scentSectionHtml}
+        </div>
+        <div>
+          <div class="eluma-item-footer">
+            <span class="eluma-item-price">${item.price}</span>
+          </div>
+          <div class="eluma-admin-controls">
+            <button type="button" class="eluma-ctrl-btn secondary" data-action="upload">رفع صورة</button>
+            <button type="button" class="eluma-ctrl-btn" data-action="edit">تعديل الاسم/الوصف/السعر</button>
+            ${hasScent ? '<button type="button" class="eluma-ctrl-btn" data-action="scents">تسمية الروائح الـ ٦</button>' : ""}
+            <input type="file" accept="image/*" hidden />
+          </div>
+        </div>
+      `;
+
+      const fileInput = card.querySelector('input[type="file"]');
+      const uploadBtn = card.querySelector('[data-action="upload"]');
+      const editBtn = card.querySelector('[data-action="edit"]');
+      const scentsBtn = card.querySelector('[data-action="scents"]');
+      const scentSelect = card.querySelector(".eluma-scent-select");
+
+      if (scentSelect) {
+        scentSelect.onchange = async () => {
+          if (!initAdminSession()) return;
+          const updatedData = JSON.parse(JSON.stringify(currentCatalog));
+          updatedData[categoryKey][idx].scent = scentSelect.value;
+          await saveCatalog(updatedData);
+        };
+      }
+
+      uploadBtn.onclick = () => {
+        if (!initAdminSession()) return;
+        fileInput.click();
+      };
+
+      fileInput.onchange = async (e) => {
+        if (!initAdminSession()) return;
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        setStatusText("جاري تجهيز الصورة وحفظها...");
+        const compressedDataUrl = await compressImage(file);
+        const updatedData = JSON.parse(JSON.stringify(currentCatalog));
+        updatedData[categoryKey][idx].img = compressedDataUrl;
+        await saveCatalog(updatedData);
+      };
+
+      editBtn.onclick = async () => {
+        if (!initAdminSession()) return;
+        const updatedData = JSON.parse(JSON.stringify(currentCatalog));
+        const target = updatedData[categoryKey][idx];
+        const newName = prompt("اسم المنتج:", target.name);
+        if (newName === null) return;
+        const newDesc = prompt("وصف المنتج:", target.desc);
+        if (newDesc === null) return;
+        const newPrice = prompt("سعر المنتج:", target.price);
+        if (newPrice === null) return;
+
+        target.name = newName.trim() || target.name;
+        target.desc = newDesc.trim() || target.desc;
+        target.price = newPrice.trim() || target.price;
+        await saveCatalog(updatedData);
+      };
+
+      if (scentsBtn) {
+        scentsBtn.onclick = async () => {
+          if (!initAdminSession()) return;
+          const updatedData = JSON.parse(JSON.stringify(currentCatalog));
+          const newScents = [];
+          for (let n = 0; n < 6; n++) {
+            const prevVal = (updatedData.scents && updatedData.scents[n]) || `ريحة ${n + 1}`;
+            const val = prompt(`اكتبي اسم الريحة رقم ${n + 1} (أو اتركيه كما هو):`, prevVal);
+            if (val === null) return;
+            newScents.push(val.trim() || `ريحة ${n + 1}`);
+          }
+          newScents.push("بدون ريحة");
+          updatedData.scents = newScents;
+          await saveCatalog(updatedData);
+        };
+      }
+
+      fragment.appendChild(card);
+    });
+
+    container.replaceChildren(fragment);
+  }
+
+  function renderAll() {
+    CATEGORIES.forEach(({ key, gridId, hasScent }) => {
+      renderGrid(key, gridId, hasScent);
+    });
+  }
+
+  async function initFirebaseSync() {
+    try {
+      const app = initializeApp(FIREBASE_CONFIG);
+      const db = getFirestore(app);
+      catalogRef = doc(db, DOC_PATH[0], DOC_PATH[1]);
+
+      const snap = await getDoc(catalogRef);
+      if (!snap.exists()) {
+        await setDoc(catalogRef, currentCatalog);
+      }
+
+      onSnapshot(catalogRef, (docSnap) => {
+        if (docSnap.exists()) {
+          currentCatalog = mergeWithDefaults(docSnap.data());
+          saveLocalCatalog(currentCatalog);
+          renderAll();
+          setStatusText("متصل بقاعدة البيانات — كل منتجات إيلوما ظاهرة لكل العملاء");
+        }
+      });
+    } catch (err) {
+      setStatusText("تأكدي من تفعيل قاعدة بيانات Firestore في وضع الاختبار");
+    }
+  }
+
+  window.addEventListener("DOMContentLoaded", () => {
+    initAdminSession();
+    updateSubtitleOnce();
+    renderAll();
+    initFirebaseSync();
+  });
+</script>
 </body>
 </html>
