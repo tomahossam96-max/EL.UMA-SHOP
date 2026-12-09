@@ -2038,5 +2038,374 @@
     setTimeout(attachGiftNotice, 800);
   })();
 </script>
+  <style>
+  .eluma-catalog-wrap {
+    max-width: 1140px;
+    margin: 40px auto;
+    padding: 0 18px;
+    direction: rtl;
+    font-family: inherit;
+  }
+  .eluma-cat-block {
+    margin-bottom: 52px;
+  }
+  .eluma-cat-heading {
+    font-size: 1.65rem;
+    font-weight: 700;
+    color: #3a2b22;
+    text-align: center;
+    margin-bottom: 8px;
+    letter-spacing: 0.3px;
+  }
+  .eluma-cat-line {
+    width: 64px;
+    height: 2px;
+    background: #c59b6d;
+    margin: 0 auto 28px auto;
+    border-radius: 2px;
+  }
+  .eluma-cards-6grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    gap: 22px;
+  }
+  .eluma-item-card {
+    background: rgba(253, 249, 244, 0.88);
+    border: 1px solid rgba(197, 155, 109, 0.28);
+    border-radius: 18px;
+    padding: 16px;
+    box-shadow: 0 6px 20px rgba(45, 31, 22, 0.06);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+  }
+  .eluma-item-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 26px rgba(45, 31, 22, 0.1);
+  }
+  .eluma-item-img-box {
+    width: 100%;
+    height: 230px;
+    border-radius: 13px;
+    background: #f2e8dc;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 14px;
+  }
+  .eluma-item-img-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .eluma-img-placeholder {
+    color: #8c7361;
+    font-size: 0.9rem;
+    text-align: center;
+    padding: 12px;
+  }
+  .eluma-item-name {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #2f221b;
+    margin: 0 0 8px 0;
+  }
+  .eluma-item-desc {
+    font-size: 0.93rem;
+    color: #5c493d;
+    line-height: 1.65;
+    margin: 0 0 12px 0;
+    min-height: 44px;
+  }
+  .eluma-scent-box {
+    background: #f7efe6;
+    border: 1px solid rgba(197, 155, 109, 0.35);
+    border-radius: 10px;
+    padding: 8px 10px;
+    margin-bottom: 12px;
+    font-size: 0.88rem;
+    color: #3a2b22;
+  }
+  .eluma-scent-display {
+    font-weight: 600;
+  }
+  .eluma-scent-select {
+    display: none;
+    width: 100%;
+    margin-top: 6px;
+    padding: 6px 8px;
+    border-radius: 8px;
+    border: 1px solid #c59b6d;
+    background: #fff;
+    color: #2f221b;
+    font-family: inherit;
+    font-size: 0.86rem;
+  }
+  body.eluma-admin-unlocked .eluma-scent-select {
+    display: block;
+  }
+  .eluma-item-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-top: 1px solid rgba(197, 155, 109, 0.22);
+    padding-top: 12px;
+    margin-top: auto;
+  }
+  .eluma-item-price {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #8b5e34;
+  }
+  .eluma-admin-controls {
+    display: none;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px dashed #c59b6d;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  body.eluma-admin-unlocked .eluma-admin-controls {
+    display: flex;
+  }
+  .eluma-ctrl-btn {
+    background: #3a2b22;
+    color: #fdf8f2;
+    border: none;
+    border-radius: 8px;
+    padding: 6px 11px;
+    font-size: 0.82rem;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .eluma-ctrl-btn.secondary {
+    background: #c59b6d;
+    color: #241913;
+    font-weight: 600;
+  }
+</style>
+
+<section id="eluma-main-catalog" class="eluma-catalog-wrap" dir="rtl">
+  <!-- الخانة الأولى: شمع بفنون تشكيلية (6 خانات) -->
+  <div class="eluma-cat-block">
+    <h2 class="eluma-cat-heading">شمع بفنون تشكيلية</h2>
+    <div class="eluma-cat-line"></div>
+    <div class="eluma-cards-6grid" id="eluma-art-candles-grid"></div>
+  </div>
+
+  <!-- الخانة الثانية: شموع أساسية (6 خانات) -->
+  <div class="eluma-cat-block">
+    <h2 class="eluma-cat-heading">شموع أساسية</h2>
+    <div class="eluma-cat-line"></div>
+    <div class="eluma-cards-6grid" id="eluma-essential-candles-grid"></div>
+  </div>
+</section>
+
+<script>
+  (function () {
+    const STORAGE_KEY = "eluma_catalog_v3";
+
+    // 6 اختيارات من اختيارك + الاختيار السابع "بدون ريحة"
+    const defaultScents = [
+      "ريحة ١",
+      "ريحة ٢",
+      "ريحة ٣",
+      "ريحة ٤",
+      "ريحة ٥",
+      "ريحة ٦",
+      "بدون ريحة"
+    ];
+
+    function makeSixItems(prefix, labelPrefix) {
+      return Array.from({ length: 6 }, (_, i) => ({
+        id: `${prefix}-${i + 1}`,
+        name: `${labelPrefix} ${i + 1}`,
+        desc: "أضيفي وصف الشمعة وتفاصيلها هنا...",
+        price: "أضيفي السعر",
+        scent: "بدون ريحة",
+        img: ""
+      }));
+    }
+
+    const defaultCatalog = {
+      scents: defaultScents,
+      art: makeSixItems("art", "شمعة فنية"),
+      essential: makeSixItems("ess", "شمعة أساسية")
+    };
+
+    function loadCatalog() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (saved && Array.isArray(saved.art) && Array.isArray(saved.essential)) {
+          saved.scents = Array.isArray(saved.scents) && saved.scents.length === 7
+            ? saved.scents
+            : defaultScents.slice();
+          return saved;
+        }
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(defaultCatalog));
+    }
+
+    function saveCatalog(data) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }
+
+    function isAdminUnlocked() {
+      return (
+        sessionStorage.getItem("eluma_admin_ok") === "eluma2026" ||
+        document.body.classList.contains("eluma-admin-unlocked")
+      );
+    }
+
+    function checkAdminState() {
+      if (isAdminUnlocked()) {
+        document.body.classList.add("eluma-admin-unlocked");
+      } else {
+        document.body.classList.remove("eluma-admin-unlocked");
+      }
+    }
+
+    function renderGrid(categoryKey, containerId) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      const data = loadCatalog();
+      const items = data[categoryKey];
+      const scents = data.scents;
+      container.innerHTML = "";
+
+      items.forEach((item, idx) => {
+        const card = document.createElement("div");
+        card.className = "eluma-item-card";
+
+        const imgContent = item.img
+          ? `<img src="${item.img}" alt="${item.name}" />`
+          : `<div class="eluma-img-placeholder">صورة الشمعة — eluma</div>`;
+
+        const optionsHtml = scents
+          .map(
+            (scentName, sIdx) =>
+              `<option value="${scentName}" ${item.scent === scentName ? "selected" : ""}>${
+                sIdx === 6 ? "بدون ريحة" : scentName
+              }</option>`
+          )
+          .join("");
+
+        card.innerHTML = `
+          <div>
+            <div class="eluma-item-img-box">${imgContent}</div>
+            <h3 class="eluma-item-name">${item.name}</h3>
+            <p class="eluma-item-desc">${item.desc}</p>
+            <div class="eluma-scent-box">
+              <div>الريحة: <span class="eluma-scent-display">${item.scent || "بدون ريحة"}</span></div>
+              <select class="eluma-scent-select" aria-label="اختيار الريحة">${optionsHtml}</select>
+            </div>
+          </div>
+          <div>
+            <div class="eluma-item-footer">
+              <span class="eluma-item-price">${item.price}</span>
+            </div>
+            <div class="eluma-admin-controls">
+              <button type="button" class="eluma-ctrl-btn secondary" data-action="upload">رفع صورة</button>
+              <button type="button" class="eluma-ctrl-btn" data-action="edit">تعديل الاسم/الوصف/السعر</button>
+              <button type="button" class="eluma-ctrl-btn" data-action="scents">تسمية الروائح الـ ٦</button>
+              <input type="file" accept="image/*" hidden />
+            </div>
+          </div>
+        `;
+
+        const fileInput = card.querySelector('input[type="file"]');
+        const uploadBtn = card.querySelector('[data-action="upload"]');
+        const editBtn = card.querySelector('[data-action="edit"]');
+        const scentsBtn = card.querySelector('[data-action="scents"]');
+        const scentSelect = card.querySelector(".eluma-scent-select");
+
+        scentSelect.onchange = () => {
+          if (!isAdminUnlocked()) return;
+          const current = loadCatalog();
+          current[categoryKey][idx].scent = scentSelect.value;
+          saveCatalog(current);
+          renderAll();
+        };
+
+        uploadBtn.onclick = () => {
+          if (!isAdminUnlocked()) return;
+          fileInput.click();
+        };
+
+        fileInput.onchange = (e) => {
+          if (!isAdminUnlocked()) return;
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            const current = loadCatalog();
+            current[categoryKey][idx].img = reader.result;
+            saveCatalog(current);
+            renderAll();
+          };
+          reader.readAsDataURL(file);
+        };
+
+        editBtn.onclick = () => {
+          if (!isAdminUnlocked()) return;
+          const current = loadCatalog();
+          const target = current[categoryKey][idx];
+          const newName = prompt("اسم الشمعة:", target.name);
+          if (newName === null) return;
+          const newDesc = prompt("وصف الشمعة:", target.desc);
+          if (newDesc === null) return;
+          const newPrice = prompt("سعر الشمعة:", target.price);
+          if (newPrice === null) return;
+
+          target.name = newName.trim() || target.name;
+          target.desc = newDesc.trim() || target.desc;
+          target.price = newPrice.trim() || target.price;
+          saveCatalog(current);
+          renderAll();
+        };
+
+        scentsBtn.onclick = () => {
+          if (!isAdminUnlocked()) return;
+          const current = loadCatalog();
+          const updated = [];
+          for (let n = 0; n < 6; n++) {
+            const prevVal = current.scents[n] || `ريحة ${n + 1}`;
+            const val = prompt(`اكتبي اسم الريحة رقم ${n + 1} (أو اتركيه كما هو):`, prevVal);
+            if (val === null) return;
+            updated.push(val.trim() || `ريحة ${n + 1}`);
+          }
+          updated.push("بدون ريحة");
+          current.scents = updated;
+          saveCatalog(current);
+          renderAll();
+        };
+
+        container.appendChild(card);
+      });
+    }
+
+    function renderAll() {
+      checkAdminState();
+      renderGrid("art", "eluma-art-candles-grid");
+      renderGrid("essential", "eluma-essential-candles-grid");
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("admin") === "eluma") {
+      setTimeout(() => {
+        if (sessionStorage.getItem("eluma_admin_ok") === "eluma2026") {
+          document.body.classList.add("eluma-admin-unlocked");
+        }
+      }, 600);
+    }
+
+    window.addEventListener("DOMContentLoaded", renderAll);
+    setInterval(checkAdminState, 700);
+    renderAll();
+  })();
+</script>
 </body>
 </html>
