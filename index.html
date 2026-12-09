@@ -1896,4 +1896,147 @@
     font-family: inherit;
   }
   .eluma-section-title {
-    
+    }
+  .eluma-section-title {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin-bottom: 16px;
+    text-align: center;
+    color: inherit;
+  }
+  .eluma-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 18px;
+  }
+  .eluma-card {
+    border-radius: 16px;
+    padding: 16px;
+    background: rgba(255, 255, 255, 0.72);
+    backdrop-filter: blur(8px);
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.06);
+    text-align: center;
+  }
+  .eluma-card img {
+    width: 100%;
+    height: 240px;
+    object-fit: cover;
+    border-radius: 12px;
+    display: block;
+    margin-bottom: 12px;
+  }
+  .eluma-welcome-badge {
+    position: fixed;
+    bottom: 20px;
+    left: 20px;
+    z-index: 9998;
+    background: #2c221e;
+    color: #fdf8f2;
+    padding: 14px 18px;
+    border-radius: 14px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+    max-width: 280px;
+    font-size: 0.9rem;
+    line-height: 1.5;
+  }
+  .eluma-welcome-close {
+    background: none;
+    border: none;
+    color: #fdf8f2;
+    font-size: 1.1rem;
+    cursor: pointer;
+    float: left;
+    margin-right: 8px;
+  }
+  .eluma-admin-bar {
+    position: fixed;
+    top: 14px;
+    left: 14px;
+    z-index: 9999;
+    background: rgba(44, 34, 30, 0.94);
+    color: #fff;
+    padding: 10px 14px;
+    border-radius: 12px;
+    font-size: 0.85rem;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .eluma-admin-bar button {
+    background: #c89d6c;
+    color: #1f1714;
+    border: none;
+    padding: 6px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+  }
+</style>
+
+<div id="eluma-welcome-card" class="eluma-welcome-badge">
+  <button type="button" class="eluma-welcome-close" onclick="this.parentElement.remove()" aria-label="إغلاق">×</button>
+  <strong>أهلاً بك في عالم eluma</strong><br />
+  استمتع بخصم <strong>15%</strong> على أول طلب باستخدام الكود: <code>ELUMA15</code>
+</div>
+
+<script>
+  (function () {
+    // استعادة خلفية الصفحة المحفوظة
+    const savedBg = localStorage.getItem("eluma_page_bg");
+    if (savedBg) {
+      document.body.style.backgroundImage = "url('" + savedBg + "')";
+      document.body.style.backgroundSize = "cover";
+      document.body.style.backgroundPosition = "center";
+      document.body.style.backgroundAttachment = "fixed";
+    }
+
+    // وضع الأدمن عبر ?admin=eluma
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("admin") === "eluma") {
+      const pass = sessionStorage.getItem("eluma_admin_ok") || prompt("أدخل كلمة مرور الأدمن:");
+      if (pass === "eluma2026") {
+        sessionStorage.setItem("eluma_admin_ok", "eluma2026");
+        const bar = document.createElement("div");
+        bar.className = "eluma-admin-bar";
+        bar.innerHTML = '<span>وضع الأدمن:</span><button type="button" id="eluma-bg-btn">تغيير خلفية الصفحة</button><button type="button" id="eluma-bg-reset">إزالة الخلفية</button><input type="file" id="eluma-bg-input" accept="image/*" hidden />';
+        document.body.appendChild(bar);
+
+        const input = document.getElementById("eluma-bg-input");
+        document.getElementById("eluma-bg-btn").onclick = () => input.click();
+        document.getElementById("eluma-bg-reset").onclick = () => {
+          localStorage.removeItem("eluma_page_bg");
+          document.body.style.backgroundImage = "";
+        };
+        input.onchange = (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            localStorage.setItem("eluma_page_bg", reader.result);
+            document.body.style.backgroundImage = "url('" + reader.result + "')";
+            document.body.style.backgroundSize = "cover";
+            document.body.style.backgroundPosition = "center";
+            document.body.style.backgroundAttachment = "fixed";
+          };
+          reader.readAsDataURL(file);
+        };
+      }
+    }
+
+    // تنبيه صندوق الهدايا في السلة
+    const attachGiftNotice = () => {
+      if (document.getElementById("eluma-gift-box-note")) return;
+      const cartEl = document.querySelector("[class*='cart'], [id*='cart']");
+      if (!cartEl) return;
+      const note = document.createElement("div");
+      note.id = "eluma-gift-box-note";
+      note.style.cssText = "margin:10px 0;padding:10px 12px;border-radius:10px;background:#f7efe6;color:#3a2c25;font-size:0.88rem;text-align:center;";
+      note.textContent = "🎁 أضف منتجين أو أكثر للحصول على Gift Box مجاني من eluma";
+      cartEl.prepend(note);
+    };
+    window.addEventListener("DOMContentLoaded", attachGiftNotice);
+    setTimeout(attachGiftNotice, 800);
+  })();
+</script>
+</body>
+</html>
